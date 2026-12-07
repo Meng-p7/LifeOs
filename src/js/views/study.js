@@ -1,41 +1,82 @@
 /* ================= 视图：学习（极简番茄钟） =================
- * 用户自建每日事项 → 点开始计时 → 按天累计 → 当日饼图 + 每日统计 */
+ * 用户自建每日事项 → 选定倒计时/正计时 → 点开始 → 按天累计 → 当日饼图 + 每日统计 */
 "use strict";
 
 const ITEM_COLORS = ["var(--blue)", "var(--violet)", "var(--coral)", "var(--green)", "var(--amber)", "var(--ink-2)", "var(--ink-3)", "#c9cbd0"];
+const POMO_PRESETS = [
+  { min: 15, label: "15 分" },
+  { min: 25, label: "25 分" },
+  { min: 45, label: "45 分" },
+  { min: 60, label: "60 分" },
+  { min: 0,  label: "自由正计时" }
+];
 
 const StudyView = {
   render() {
     const el = document.getElementById("view-study");
     if (!el) return;
     el.innerHTML = "";
-    el.append(
+    const shell = UI.h("div", { class: "view-shell study-layout" },
       this.timerCard(),
       this.itemsCard(),
       this.donutCard(),
       this.dailyCard()
     );
+    el.append(shell);
+    Timer.syncUI();
   },
 
   /* ---- 计时器 ---- */
   timerCard() {
     const card = UI.h("div", { class: "card study-timer" });
+    const curPreset = Store.state.settings.pomodoroMin ?? 25;
+    const notifBtn = (typeof Notification !== "undefined" && Notification.permission === "default")
+      ? UI.h("button", {
+          class: "btn small ghost", type: "button",
+          style: "font-size:11px;min-height:24px;padding:2px 8px",
+          onclick: async () => {
+            try {
+              const p = await Notification.requestPermission();
+              UI.toast(p === "granted" ? "已开启桌面到时提醒" : "未开启桌面通知，将使用页内提示与提示音");
+              this.render();
+            } catch (e) { /* 忽略 */ }
+          }
+        }, "开启桌面提醒")
+      : null;
+
     if (!Timer.active) {
+      const presets = UI.h("div", { class: "pomo-presets" },
+        POMO_PRESETS.map(p => UI.h("button", {
+          class: "chip" + (curPreset === p.min ? " active" : ""),
+          type: "button",
+          onclick: () => {
+            Store.state.settings.pomodoroMin = p.min;
+            Store.save();
+            this.render();
+          }
+        }, p.label))
+      );
       card.append(
-        UI.h("div", { class: "card-title" }, UI.h("span", { class: "bar", style: "background:var(--violet)" }), "专注计时"),
+        UI.h("div", { class: "card-title" },
+          UI.h("span", { class: "bar", style: "background:var(--violet)" }), "专注计时",
+          UI.h("span", { class: "extra" }, notifBtn || (curPreset > 0 ? `番茄钟 ${curPreset} 分钟` : "自由正计时"))),
         UI.h("div", { class: "timer-idle" },
-          UI.h("div", { class: "timer-idle-icon", "aria-hidden": "true" }, "◷"),
-          UI.h("div", {}, "在下方「今日事项」中选择一件事，点「开始」即可计时"),
-          UI.h("div", { class: "chart-note" }, "计时自动保存，刷新页面不丢失；同时只计一件事"))
+          UI.h("div", { class: "timer-idle-clock" }, curPreset > 0 ? `${String(curPreset).padStart(2, "0")}:00` : "00:00"),
+          presets,
+          UI.h("div", {}, "在右侧「今日事项」中选择一件事，点「开始」即可计时"),
+          UI.h("div", { class: "chart-note" }, "计时自动保存，切页与刷新不丢失；顶栏随时可感知剩余时间"))
       );
       return card;
     }
+
     const item = Store.studyItems().find(x => x.id === Timer.active.itemId);
     const running = Timer.isRunning();
+    const overtime = Timer.isOvertime();
+    const isCd = Timer.isCountdown();
     card.append(
       UI.h("div", { class: "card-title" },
         UI.h("span", { class: "bar", style: "background:var(--violet)" }), "专注计时",
-        UI.h("span", { class: "extra" }, running ? "进行中" : "已暂停")),
+        UI.h("span", { class: "extra" }, overtime ? "已达成目标" : (running ? "进行中" : "已暂停"))),
       UI.h("div", { class: "timer-running" },
         UI.h("div", { class: "timer-item-name" }, item ? item.title : "已删除的事项"),
         (() => {
@@ -43,7 +84,10 @@ const StudyView = {
           const t = Store.taskById(item.taskId);
           return t && !t.deleted ? UI.h("div", { class: "timer-task-hint" }, `关联任务：${t.title}`) : null;
         })(),
-        UI.h("div", { class: "timer-big", id: "timerBig" }, fmtClock(Timer.elapsedMs() / 1000)),
+        UI.h("div", { class: "timer-big" + (overtime ? " overtime" : ""), id: "timerBig" }, Timer.displayClock()),
+        isCd ? UI.h("div", { class: "timer-prog" },
+          UI.h("div", { class: "timer-prog-fill" + (overtime ? " done" : ""), id: "timerProgFill", style: `width:${Math.round(Timer.progress() * 100)}%` })) : null,
+        isCd ? UI.h("div", { class: "timer-sub", id: "timerSub" }, "") : null,
         UI.h("div", { class: "timer-ops" },
           UI.h("button", { class: "btn", type: "button", onclick: () => { running ? Timer.pause() : Timer.resume(); this.render(); } }, running ? "暂停" : "继续"),
           UI.h("button", { class: "btn primary", type: "button", onclick: () => this.stopTimer() }, "结束并记录"),
@@ -152,7 +196,6 @@ const StudyView = {
   },
 
   async removeItem(it) {
-    const used = Object.values(Store.studyDay(todayStr())).length;
     const ok = await UI.confirmDanger("删除事项", `确定删除「${it.title}」吗？历史学习记录会保留但不再显示名称。`, "确认删除");
     if (!ok) return;
     Store.state.study.items = Store.state.study.items.filter(x => x.id !== it.id);
@@ -180,10 +223,10 @@ const StudyView = {
     const chart = Charts.donut({ segments, centerText: fmtMin(total), centerSub: "今日总计" });
     if (chart) wrap.append(chart);
     const legend = UI.h("div", { class: "donut-legend" });
-    segments.forEach((s, i) => {
+    segments.forEach((s) => {
       const pct = Math.round(s.value / total * 100);
       legend.append(UI.h("div", { class: "donut-leg-row" },
-        UI.h("span", { class: "donut-leg-dot", style: `background:${ITEM_COLORS[items.findIndex(x => x.title === s.name) % ITEM_COLORS.length]}` }),
+        UI.h("span", { class: "donut-leg-dot", style: `background:${s.color}` }),
         UI.h("span", { class: "donut-leg-name" }, s.name),
         UI.h("span", { class: "donut-leg-val" }, `${fmtMin(s.value)} · ${pct}%`)));
     });
@@ -199,15 +242,14 @@ const StudyView = {
     );
     const days = [];
     for (let i = 13; i >= 0; i--) { const d = today(); d.setDate(d.getDate() - i); days.push(dstr(d)); }
-    const items = days.map(d => ({ label: d.slice(5).replace("-", "/"), value: Store.studyMinutes(d), tip: d }));
+    const items = days.map(d => ({ label: d.slice(5).replace("-", "/"), value: Store.studyMinutes(d), tip: `${d} ${WEEK_CN[parseDate(d).getDay()]}` }));
     const hasAny = items.some(x => x.value > 0);
     if (!hasAny) {
       card.append(UI.empty("暂无统计数据", "坚持记录几天，这里会出现每日时长"));
       return card;
     }
     card.append(UI.h("div", { class: "chart-box" }, Charts.bars({ items, unit: " 分钟", label: "最近 14 天每日学习时长" }),
-      UI.h("div", { class: "chart-note" }, "悬停柱子查看具体日期与时长")));
-    // 近 14 天汇总
+      UI.h("div", { class: "chart-note" }, "悬停或点击柱子查看具体日期与学习时长")));
     const [w0] = weekRange();
     const weekMin = Store.studyMinutesBetween(w0, todayStr());
     const activeDays = days.filter(d => Store.studyMinutes(d) > 0).length;

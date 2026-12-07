@@ -16,7 +16,6 @@ const DEFAULT_EXERCISES = [
   { id: "plank",  name: "平板支撑", sets: 3, reps: "60 秒", part: "核心", tip: "臀部不塌不翘，自然呼吸" }
 ];
 
-const MEALS = ["早餐", "午餐", "晚餐", "加餐"];
 const BLOCK_TYPES = [
   { id: "class",  name: "课程",   color: "var(--blue)" },
   { id: "study",  name: "学习",   color: "var(--violet)" },
@@ -33,7 +32,8 @@ function defaultState() {
       theme: "auto",            // light | dark | auto
       examName: "考研初试",
       examDate: "",             // 为空时首页引导设置，不硬编码历史日期
-      dietGoalKcal: 0,
+      examStartDate: "",        // 自定义备考起始日，留空按考前 120 天估算
+      pomodoroMin: 25,          // 默认番茄钟时长（分钟），0 表示自由正计时
       weightGoal: null,
       training: {
         planDays: [2, 4, 6],
@@ -46,7 +46,6 @@ function defaultState() {
     study: defaultStudy(),
     fitness: {},
     weight: {},
-    diet: {},
     blocks: [],
     reviews: {},
     quotes: { queue: [], shown: {} }
@@ -87,9 +86,11 @@ function migrateV1(raw) {
     if (!Array.isArray(merged.settings.subjects)) merged.settings.subjects = [];
     merged.tasks = Array.isArray(raw.tasks) ? raw.tasks : [];
     merged.blocks = Array.isArray(raw.blocks) ? raw.blocks : [];
-    ["fitness", "weight", "diet", "reviews", "quotes"].forEach(k => {
+    ["fitness", "weight", "reviews", "quotes"].forEach(k => {
       if (!merged[k] || typeof merged[k] !== "object") merged[k] = d[k];
     });
+    delete merged.diet;
+    delete merged.settings.dietGoalKcal;
     merged.study = normalizeStudy(raw.study);
     // 任务补 spentMin（累计投入分钟），用于学习与任务打通
     merged.tasks = merged.tasks.map(t => ({ spentMin: 0, ...t }));
@@ -144,6 +145,7 @@ function migrateV1(raw) {
 
 const Store = {
   state: defaultState(),
+  needsSplash: false,
 
   load() {
     let raw = null;
@@ -152,6 +154,7 @@ const Store = {
     if (!raw) {
       try { raw = JSON.parse(localStorage.getItem("studyWorkbench.v1") || "null"); } catch (e) { raw = null; }
     }
+    this.needsSplash = !raw || raw.v !== 2;
     this.state = migrateV1(raw);
     if (raw && raw.v !== 2) this.save();
     return this.state;
@@ -209,10 +212,6 @@ const Store = {
     if (!vals.length) return null;
     return +(vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1);
   },
-
-  /* ---- 饮食 ---- */
-  dietOf(date) { return (this.state.diet[date] || []).filter(d => !d.deleted); },
-  dietKcal(date) { return this.dietOf(date).reduce((a, d) => a + (d.kcal || 0), 0); },
 
   /* ---- 时间块 ---- */
   blocksOf(date) { return this.state.blocks.filter(b => !b.deleted && b.date === date).sort((a, b) => a.start < b.start ? -1 : 1); },

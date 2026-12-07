@@ -237,6 +237,41 @@ input,select,textarea{font-family:var(--font);font-size:14px;color:var(--ink)}
 }
 [data-theme="dark"] .chip-sync{background:var(--surface);border-color:var(--line)}
 .chip-sync:hover{box-shadow:var(--shadow)}
+
+/* 顶栏迷你计时状态胶囊 */
+.chip-timer{
+  display:inline-flex;align-items:center;height:34px;border-radius:11px;overflow:hidden;
+  background:rgba(255,255,255,.82);border:1px solid rgba(47,109,246,.28);color:var(--ink);
+  backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);
+  box-shadow:0 3px 12px rgba(47,109,246,.14);
+  font-size:11.5px;font-weight:700;transition:all .18s var(--ease);
+}
+[data-theme="dark"] .chip-timer{background:var(--surface);border-color:rgba(109,155,255,.32)}
+.chip-timer.paused{border-color:rgba(232,147,12,.35)}
+.chip-timer.overtime{border-color:rgba(24,160,94,.45);box-shadow:0 3px 14px rgba(24,160,94,.2)}
+.chip-timer-go{
+  display:inline-flex;align-items:center;gap:6px;height:100%;padding:0 9px 0 10px;
+  font-size:11.5px;font-weight:700;color:inherit;
+}
+.chip-timer-go:hover{background:var(--blue-soft)}
+.timer-dot{
+  width:7px;height:7px;border-radius:50%;flex:none;background:var(--blue);
+  box-shadow:0 0 0 0 rgba(47,109,246,.45);
+  animation:timerPulse 1.6s ease-out infinite;
+}
+.chip-timer.paused .timer-dot{background:var(--amber);animation:none}
+.chip-timer.overtime .timer-dot{background:var(--green)}
+@keyframes timerPulse{0%{box-shadow:0 0 0 0 rgba(47,109,246,.5)}70%{box-shadow:0 0 0 6px rgba(47,109,246,0)}100%{box-shadow:0 0 0 0 rgba(47,109,246,0)}}
+.chip-timer-name{max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink-2);font-weight:600}
+.chip-timer-time{font-variant-numeric:tabular-nums;font-weight:800;color:var(--blue);white-space:nowrap}
+.chip-timer.paused .chip-timer-time{color:var(--amber)}
+.chip-timer.overtime .chip-timer-time{color:var(--green)}
+.chip-timer-btn{
+  width:28px;height:100%;display:inline-flex;align-items:center;justify-content:center;
+  border-left:1px solid var(--line);color:var(--ink-2);transition:background .15s,color .15s;
+}
+.chip-timer-btn:hover{background:var(--blue-soft);color:var(--blue)}
+.chip-timer-btn svg{width:12px;height:12px}
 .sync-icon{font-size:11px}
 .sync-icon.local{color:var(--ink-3)}
 .sync-icon.synced{color:var(--green)}
@@ -297,11 +332,32 @@ input,select,textarea{font-family:var(--font);font-size:14px;color:var(--ink)}
 #view-tasks,#view-study,#view-fitness,#view-settings{padding-top:14px}
 .view{display:none}
 .view.show{display:block}
-.view.show>*{animation:viewIn .38s var(--ease) both}
-.view.show>*:nth-child(2){animation-delay:.05s}
-.view.show>*:nth-child(3){animation-delay:.1s}
-.view.show>*:nth-child(4){animation-delay:.15s}
+.view.show>*,.view.show .view-shell>*{animation:viewIn .38s var(--ease) both}
+.view.show>*:nth-child(2),.view.show .view-shell>*:nth-child(2){animation-delay:.05s}
+.view.show>*:nth-child(3),.view.show .view-shell>*:nth-child(3){animation-delay:.1s}
+.view.show>*:nth-child(4),.view.show .view-shell>*:nth-child(4){animation-delay:.15s}
 @keyframes viewIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+/* 非今日页居中容器与宽屏 Bento 双栏布局 */
+.view-shell{max-width:1040px;margin:0 auto}
+.tasks-layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(290px,.92fr);gap:16px;align-items:start}
+.tasks-main{grid-column:1;grid-row:1 / span 3;margin-bottom:0}
+.tasks-add{grid-column:2;grid-row:1;margin-bottom:0}
+.tasks-side{grid-column:2;grid-row:2;margin-bottom:0}
+.add-subrow{display:flex;gap:8px;align-items:center}
+.add-subrow .inp{flex:1;min-width:0}
+.tasks-summary-top{display:flex;align-items:center;gap:16px}
+.tasks-summary-kv{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;font-size:12.5px}
+.ts-row{display:flex;justify-content:space-between;align-items:center;color:var(--ink-2)}
+.ts-row b{color:var(--ink);font-weight:800}
+
+.study-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:14px;align-items:stretch}
+.study-layout>.card{margin-bottom:0}
+.fit-bottom{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:14px;align-items:start}
+.fit-bottom>.card{margin-bottom:0}
+.settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.settings-col{display:flex;flex-direction:column;gap:14px}
+.settings-col>.card{margin-bottom:0}
 
 /* ---------- 通用组件：玻璃卡片（统一收紧尺寸） ---------- */
 .card{
@@ -429,10 +485,27 @@ button.stat:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
 @keyframes fadeIn{to{opacity:1}}
 .chart-box{background:var(--surface-2);border:1px solid rgba(255,255,255,.6);border-radius:var(--r-md);padding:12px}
 [data-theme="dark"] .chart-box{border-color:var(--line)}
-.chart-box svg .bar,.bars svg .bar{fill:var(--blue-soft-2);stroke:var(--blue-2);stroke-width:1.5;transition:filter .2s}
+.chart-wrap{position:relative;width:100%}
+.chart-tip{
+  position:absolute;z-index:20;pointer-events:none;
+  transform:translate(-50%,calc(-100% - 10px));
+  display:flex;flex-direction:column;align-items:center;gap:1px;
+  padding:6px 10px;border-radius:10px;white-space:nowrap;
+  background:rgba(24,35,53,.92);color:#fff;
+  box-shadow:0 8px 22px rgba(15,25,45,.28);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  font-size:11px;line-height:1.35;
+  transition:left .12s var(--ease),top .12s var(--ease);
+}
+.chart-tip.below{transform:translate(-50%,12px)}
+[data-theme="dark"] .chart-tip{background:rgba(15,23,38,.95);border:1px solid rgba(140,165,200,.24)}
+.chart-tip-k{opacity:.78;font-weight:600;font-size:10.5px}
+.chart-tip-v{font-weight:800;font-size:12.5px}
+.chart-box svg .bar,.bars svg .bar{fill:var(--blue-soft-2);stroke:var(--blue-2);stroke-width:1.5;transition:filter .2s,fill .2s}
 .chart-box svg .bar.zero,.bars svg .bar.zero{fill:rgba(148,170,200,.15);stroke:transparent}
 .chart-box svg .bar.today,.bars svg .bar.today{fill:var(--blue);stroke:var(--blue)}
-.chart-box svg .bar:hover,.bars svg .bar:hover{filter:brightness(1.12) saturate(1.35)}
+.chart-box svg .bar:hover,.chart-box svg .bar.is-active,.bars svg .bar:hover{filter:brightness(1.12) saturate(1.35)}
+.chart-box svg .bar.zero.is-active{fill:rgba(47,109,246,.32)}
 .chart-note{font-size:11.5px;color:var(--ink-3);margin-top:7px;line-height:1.6}
 
 .hbars{display:flex;flex-direction:column;gap:7px}
@@ -493,7 +566,13 @@ button.stat:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
 .dash-grid .card-title .ico{width:20px;height:20px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;background:var(--blue-soft);color:var(--blue);flex:none}
 .dash-grid .card-title .ico svg{width:12px;height:12px}
 .dash-grid .card-title .extra{font-size:11px}
-.dash-grid .card-title .go{margin-left:6px;font-size:13px;color:var(--ink-3);font-weight:600}
+.dash-grid .card-title .go{margin-left:4px;font-size:14px;color:var(--ink-3);font-weight:700;transition:transform .18s var(--ease),color .18s}
+.card.is-link{cursor:pointer}
+.card.is-link:hover{border-color:rgba(47,109,246,.32)}
+[data-theme="dark"] .card.is-link:hover{border-color:rgba(109,155,255,.35)}
+.card.is-link:hover .card-title .go{transform:translateX(3px);color:var(--blue)}
+.card.is-link .task,.card.is-link button,.card.is-link a{cursor:pointer}
+.card.is-link .task .body{cursor:default}
 .span2{grid-column:span 2}
 .span3{grid-column:span 3}
 .span4{grid-column:span 4}
@@ -520,6 +599,13 @@ button.stat:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
 .focus-list .empty-icon{display:none}
 .focus-list .empty b{font-size:12.5px}
 .focus-list .empty p{font-size:11px}
+.focus-more-row{display:flex;justify-content:flex-end;margin-top:8px}
+.focus-more-btn{
+  display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:99px;
+  font-size:11px;font-weight:700;color:var(--blue);background:var(--blue-soft);
+  border:1px solid rgba(47,109,246,.16);transition:all .16s var(--ease);
+}
+.focus-more-btn:hover{background:var(--blue-soft-2);transform:translateY(-1px)}
 .focus-tip{font-size:11.5px;color:var(--ink-2);display:flex;align-items:center;gap:6px;margin-top:8px}
 .focus-tip .dot{width:5px;height:5px;border-radius:50%;background:var(--blue);flex:none}
 .focus-primary{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex:1}
@@ -674,13 +760,20 @@ button.stat:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
 .subject-card:last-child{margin-bottom:0}
 .subject-card .body{flex:1;min-width:0}
 
-.study-timer{text-align:center;padding:16px}
-.timer-idle{display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--ink-2);font-size:13px}
-.timer-idle-icon{font-size:32px;color:var(--blue);opacity:.55;line-height:1}
-.timer-running{display:flex;flex-direction:column;align-items:center;gap:6px}
-.timer-item-name{font-size:14px;font-weight:800;color:var(--ink)}
-.timer-big{font-size:44px;font-weight:800;letter-spacing:-1px;line-height:1.1;font-variant-numeric:tabular-nums;background:linear-gradient(135deg,var(--blue),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
-.timer-ops{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+.study-timer{text-align:center;padding:18px}
+.timer-idle{display:flex;flex-direction:column;align-items:center;gap:10px;color:var(--ink-2);font-size:13px}
+.timer-idle-clock{font-size:38px;font-weight:800;letter-spacing:-1px;line-height:1.1;font-variant-numeric:tabular-nums;background:linear-gradient(135deg,var(--blue),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent;opacity:.88}
+.pomo-presets{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.pomo-presets .chip{padding:4px 10px;font-size:11.5px;min-height:28px}
+.timer-running{display:flex;flex-direction:column;align-items:center;gap:7px}
+.timer-item-name{font-size:14.5px;font-weight:800;color:var(--ink)}
+.timer-big{font-size:46px;font-weight:800;letter-spacing:-1px;line-height:1.1;font-variant-numeric:tabular-nums;background:linear-gradient(135deg,var(--blue),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.timer-big.overtime{background:linear-gradient(135deg,var(--green),var(--blue));-webkit-background-clip:text;background-clip:text;color:transparent}
+.timer-prog{width:min(260px,100%);height:6px;border-radius:99px;background:rgba(148,170,200,.22);overflow:hidden;margin-top:2px}
+.timer-prog-fill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--blue),var(--violet));transition:width .4s ease}
+.timer-prog-fill.done{background:linear-gradient(90deg,var(--green),var(--blue))}
+.timer-sub{font-size:11.5px;color:var(--ink-3);font-weight:600}
+.timer-ops{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px}
 .timer-task-hint{font-size:11.5px;color:var(--ink-3);margin-top:2px}
 
 .study-items{display:flex;flex-direction:column;gap:8px}
@@ -774,17 +867,6 @@ button.stat:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
 .w-item .del:hover{opacity:1;color:var(--coral-deep);background:var(--coral-soft)}
 .w-item .del svg{width:13px;height:13px;display:block}
 
-.diet-row{display:flex;align-items:center;gap:9px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);font-size:12.5px;margin-bottom:6px}
-.diet-row:last-child{margin-bottom:0}
-.diet-row .meal{font-weight:800;width:44px;flex:none;color:var(--violet)}
-.diet-row .food{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.diet-row .kcal{font-weight:800;flex:none;color:var(--amber)}
-.diet-row .del{opacity:.6;color:var(--ink-3);padding:5px;border-radius:7px;flex:none;transition:all .15s}
-.diet-row .del:hover{opacity:1;color:var(--coral-deep);background:var(--coral-soft)}
-.diet-row .del svg{width:13px;height:13px;display:block}
-.diet-total{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:10px;background:var(--blue-soft);font-size:12.5px;font-weight:700;color:var(--blue);margin-top:8px}
-[data-theme="dark"] .diet-total{color:var(--blue-deep)}
-
 .hist-item{display:flex;align-items:center;gap:11px;padding:9px 12px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface-2);font-size:12.5px;transition:all .15s var(--ease)}
 .hist-item:hover{box-shadow:var(--shadow)}
 .hist-date{font-weight:700;width:96px;flex:none}
@@ -867,6 +949,10 @@ dialog[open]{animation:dlgIn .28s var(--ease)}
   .topbar-date{display:none}
   .chip-sync{width:32px;height:32px;padding:0;justify-content:center;font-size:0;gap:0;border-radius:10px}
   .chip-sync .sync-icon{font-size:12px}
+  .chip-timer{height:32px;border-radius:10px}
+  .chip-timer-go{padding:0 7px 0 8px}
+  .chip-timer-name{display:none}
+  .chip-timer-btn{width:26px}
   .icon-btn{width:32px;height:32px;border-radius:10px}
   .icon-btn svg{width:14px;height:14px}
 
@@ -898,9 +984,11 @@ dialog[open]{animation:dlgIn .28s var(--ease)}
   .nav-item svg{width:19px;height:19px}
   .nav-item.active{background:rgba(47,109,246,.10);box-shadow:none}
   .nav-item .badge{position:absolute;top:3px;right:calc(50% - 22px)}
-  .nav-item.settings-m{display:flex}
 
   .main{padding:0 14px calc(var(--nav-h) + 30px);min-height:auto}
+  .tasks-layout{display:flex;flex-direction:column;gap:12px}
+  .study-layout,.fit-bottom,.settings-grid{grid-template-columns:1fr;gap:12px}
+  .settings-col{gap:12px}
   .card{padding:14px 15px;border-radius:16px;margin-bottom:12px}
   .card:hover{box-shadow:var(--shadow)}
   .card-title{font-size:13.5px;margin-bottom:10px}
@@ -953,7 +1041,7 @@ dialog[open]{animation:dlgIn .28s var(--ease)}
 </head>
 <body>
 
-<!-- 启动加载动画 -->
+<!-- 启动加载动画（仅首次访问或数据迁移时展示） -->
 <div class="splash" id="splash" aria-hidden="true">
   <div class="splash-inner">
     <div class="splash-orbit">
@@ -965,6 +1053,15 @@ dialog[open]{animation:dlgIn .28s var(--ease)}
     <div class="splash-bar"><i></i></div>
   </div>
 </div>
+<script>
+(function(){try{
+  var r=JSON.parse(localStorage.getItem("lifeos.v2")||"null");
+  var hasV2=!!(r&&r.v===2);
+  var seen=!!localStorage.getItem("lifeos.seen");
+  var hasV1=!!localStorage.getItem("studyWorkbench.v1");
+  if(hasV2||(seen&&!hasV1)){var sp=document.getElementById("splash");if(sp)sp.remove();}
+}catch(e){}})();
+</script>
 
 <canvas id="bgCanvas" aria-hidden="true"></canvas>
 <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
@@ -978,6 +1075,14 @@ dialog[open]{animation:dlgIn .28s var(--ease)}
     </div>
     <div class="topbar-date"><span class="date-line" id="dateLine"></span><span class="date-sub">今天 · 保持节奏</span></div>
     <div class="topbar-right">
+      <div class="chip-timer" id="timerChip" hidden>
+        <button class="chip-timer-go" id="timerChipGo" type="button" title="回到专注计时">
+          <span class="timer-dot" aria-hidden="true"></span>
+          <span class="timer-chip-name" id="timerChipName"></span>
+          <span class="timer-chip-time" id="timerChipTime">25:00</span>
+        </button>
+        <button class="chip-timer-btn" id="timerChipToggle" type="button" aria-label="暂停计时" title="暂停"></button>
+      </div>
       <button class="chip-sync" id="syncChip" type="button" title="数据同步状态"></button>
       <button class="icon-btn" id="btnTheme" type="button" aria-label="切换深浅主题" title="切换主题"></button>
       <button class="icon-btn" id="btnExport" type="button" aria-label="导出备份" title="导出备份">
@@ -1011,10 +1116,6 @@ dialog[open]{animation:dlgIn .28s var(--ease)}
     <button class="nav-item" data-view="fitness" type="button">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5h11v11h-11z"/><path d="M2 9v6M22 9v6M6.5 2v4M17.5 2v4M6.5 18v4M17.5 18v4"/></svg>
       <span>健身</span>
-    </button>
-    <button class="nav-item settings-m" data-view="settings" type="button">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.09a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-      <span>设置</span>
     </button>
     <div class="nav-foot" aria-hidden="true">
       <div class="nav-foot-img"></div>
@@ -1064,7 +1165,6 @@ const DEFAULT_EXERCISES = [
   { id: "plank",  name: "平板支撑", sets: 3, reps: "60 秒", part: "核心", tip: "臀部不塌不翘，自然呼吸" }
 ];
 
-const MEALS = ["早餐", "午餐", "晚餐", "加餐"];
 const BLOCK_TYPES = [
   { id: "class",  name: "课程",   color: "var(--blue)" },
   { id: "study",  name: "学习",   color: "var(--violet)" },
@@ -1081,7 +1181,8 @@ function defaultState() {
       theme: "auto",            // light | dark | auto
       examName: "考研初试",
       examDate: "",             // 为空时首页引导设置，不硬编码历史日期
-      dietGoalKcal: 0,
+      examStartDate: "",        // 自定义备考起始日，留空按考前 120 天估算
+      pomodoroMin: 25,          // 默认番茄钟时长（分钟），0 表示自由正计时
       weightGoal: null,
       training: {
         planDays: [2, 4, 6],
@@ -1094,7 +1195,6 @@ function defaultState() {
     study: defaultStudy(),
     fitness: {},
     weight: {},
-    diet: {},
     blocks: [],
     reviews: {},
     quotes: { queue: [], shown: {} }
@@ -1135,9 +1235,11 @@ function migrateV1(raw) {
     if (!Array.isArray(merged.settings.subjects)) merged.settings.subjects = [];
     merged.tasks = Array.isArray(raw.tasks) ? raw.tasks : [];
     merged.blocks = Array.isArray(raw.blocks) ? raw.blocks : [];
-    ["fitness", "weight", "diet", "reviews", "quotes"].forEach(k => {
+    ["fitness", "weight", "reviews", "quotes"].forEach(k => {
       if (!merged[k] || typeof merged[k] !== "object") merged[k] = d[k];
     });
+    delete merged.diet;
+    delete merged.settings.dietGoalKcal;
     merged.study = normalizeStudy(raw.study);
     // 任务补 spentMin（累计投入分钟），用于学习与任务打通
     merged.tasks = merged.tasks.map(t => ({ spentMin: 0, ...t }));
@@ -1192,6 +1294,7 @@ function migrateV1(raw) {
 
 const Store = {
   state: defaultState(),
+  needsSplash: false,
 
   load() {
     let raw = null;
@@ -1200,6 +1303,7 @@ const Store = {
     if (!raw) {
       try { raw = JSON.parse(localStorage.getItem("studyWorkbench.v1") || "null"); } catch (e) { raw = null; }
     }
+    this.needsSplash = !raw || raw.v !== 2;
     this.state = migrateV1(raw);
     if (raw && raw.v !== 2) this.save();
     return this.state;
@@ -1257,10 +1361,6 @@ const Store = {
     if (!vals.length) return null;
     return +(vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1);
   },
-
-  /* ---- 饮食 ---- */
-  dietOf(date) { return (this.state.diet[date] || []).filter(d => !d.deleted); },
-  dietKcal(date) { return this.dietOf(date).reduce((a, d) => a + (d.kcal || 0), 0); },
 
   /* ---- 时间块 ---- */
   blocksOf(date) { return this.state.blocks.filter(b => !b.deleted && b.date === date).sort((a, b) => a.start < b.start ? -1 : 1); },
@@ -1489,7 +1589,7 @@ const Theme = {
 
 
 /* ================= src/js/charts.js ================= */
-/* ================= SVG 图表库（零依赖） ================= */
+/* ================= SVG 图表库（零依赖 + 交互式 Tooltip） ================= */
 "use strict";
 
 const Charts = {
@@ -1506,15 +1606,83 @@ const Charts = {
     return s;
   },
 
+  /* 挂载浮动 Tooltip 并绑定桌面悬停 / 移动端点击交互 */
+  wrapInteractive(svg, w, h, getInfo, onSelect) {
+    const wrap = UI.h("div", { class: "chart-wrap chart-interactive" });
+    const tip = UI.h("div", { class: "chart-tip", hidden: true },
+      UI.h("span", { class: "chart-tip-k" }),
+      UI.h("b", { class: "chart-tip-v" })
+    );
+    wrap.append(svg, tip);
+
+    let lockedIdx = -1;
+    const show = (idx) => {
+      const info = getInfo(idx);
+      if (!info) return hide();
+      tip.querySelector(".chart-tip-k").textContent = info.k;
+      tip.querySelector(".chart-tip-v").textContent = info.v;
+      tip.hidden = false;
+      const pctX = Math.min(88, Math.max(12, (info.x / w) * 100));
+      const pctY = Math.max(8, (info.y / h) * 100);
+      tip.style.left = pctX + "%";
+      tip.style.top = pctY + "%";
+      tip.classList.toggle("below", pctY < 26);
+      if (onSelect) onSelect(idx, info);
+    };
+    const hide = () => {
+      tip.hidden = true;
+      if (onSelect) onSelect(-1, null);
+    };
+
+    const pickIdx = (clientX) => {
+      const rect = svg.getBoundingClientRect();
+      if (!rect.width) return -1;
+      const svgX = ((clientX - rect.left) / rect.width) * w;
+      return getInfo("nearest", svgX);
+    };
+
+    svg.addEventListener("pointermove", e => {
+      if (e.pointerType === "touch") return;
+      const hit = e.target.closest("[data-idx]");
+      const idx = hit ? parseInt(hit.dataset.idx, 10) : pickIdx(e.clientX);
+      if (idx >= 0) show(idx);
+    });
+    svg.addEventListener("pointerleave", e => {
+      if (e.pointerType === "touch") return;
+      if (lockedIdx < 0) hide();
+    });
+    svg.addEventListener("click", e => {
+      e.stopPropagation();
+      const hit = e.target.closest("[data-idx]");
+      const idx = hit ? parseInt(hit.dataset.idx, 10) : pickIdx(e.clientX);
+      if (idx < 0) return;
+      if (lockedIdx === idx && !tip.hidden) {
+        lockedIdx = -1;
+        hide();
+      } else {
+        lockedIdx = idx;
+        show(idx);
+      }
+    });
+    document.addEventListener("click", e => {
+      if (lockedIdx >= 0 && !wrap.contains(e.target)) {
+        lockedIdx = -1;
+        hide();
+      }
+    });
+    return wrap;
+  },
+
   /* ---------- 折线图（体重/学习趋势） ---------- */
-  line({ points, w = 620, h = 180, unit = "", color = "var(--blue)", label }) {
-    // points: [{label, value}]
+  line({ points, w = 620, h = 190, unit = "", color = "var(--blue)", label }) {
+    // points: [{label, value, tip}]
     if (!points || points.length < 2) return null;
-    const PL = 40, PR = 14, PT = 16, PB = 26;
+    const PL = 42, PR = 16, PT = 18, PB = 28;
     const vals = points.map(p => p.value);
     let min = Math.min(...vals), max = Math.max(...vals);
     if (max - min < 0.001) { max = min + 0.5; min -= 0.5; }
-    else { const pad = (max - min) * 0.14; max += pad; min -= pad; }
+    else { const pad = (max - min) * 0.16; max += pad; min -= pad; }
+    const mid = (min + max) / 2;
     const x = i => PL + (w - PL - PR) * (i / (points.length - 1));
     const y = v => PT + (h - PT - PB) * (1 - (v - min) / (max - min));
     const pts = points.map((p, i) => [x(i), y(p.value)]);
@@ -1522,48 +1690,118 @@ const Charts = {
     const area = path + ` L${x(points.length - 1).toFixed(1)},${h - PB} L${x(0).toFixed(1)},${h - PB} Z`;
     const gid = "lg-" + Math.random().toString(36).slice(2, 8);
     const dots = pts.map((p, i) =>
-      `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${i === pts.length - 1 ? 5 : 3.5}" fill="${i === pts.length - 1 ? color : "var(--surface)"}" stroke="${color}" stroke-width="2.5"><title>${esc(points[i].label)}：${points[i].value}${unit}</title></circle>`).join("");
+      `<circle class="chart-dot" data-dot="${i}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${i === pts.length - 1 ? 4.8 : 3.4}" fill="${i === pts.length - 1 ? color : "var(--surface-solid)"}" stroke="${color}" stroke-width="2.4"/>` +
+      `<circle class="chart-hit" data-idx="${i}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="15" fill="transparent" style="cursor:pointer"/>`
+    ).join("");
+    const midY = y(mid).toFixed(1);
     const content = `
       <defs>
         <linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="${color}" stop-opacity=".22"/>
+          <stop offset="0" stop-color="${color}" stop-opacity=".24"/>
           <stop offset="1" stop-color="${color}" stop-opacity="0"/>
         </linearGradient>
       </defs>
+      <line x1="${PL}" y1="${PT}" x2="${w - PR}" y2="${PT}" stroke="var(--line)" stroke-dasharray="3 4" stroke-width="1"/>
+      <line x1="${PL}" y1="${midY}" x2="${w - PR}" y2="${midY}" stroke="var(--line)" stroke-dasharray="3 4" stroke-width="1"/>
       <line x1="${PL}" y1="${h - PB}" x2="${w - PR}" y2="${h - PB}" stroke="var(--line)" stroke-width="1.5"/>
       <line x1="${PL}" y1="${PT}" x2="${PL}" y2="${h - PB}" stroke="var(--line)" stroke-width="1.5"/>
-      <text class="chart-axis" x="${PL - 6}" y="${PT + 9}" text-anchor="end">${max.toFixed(1)}</text>
+      <text class="chart-axis" x="${PL - 6}" y="${PT + 4}" text-anchor="end">${max.toFixed(1)}</text>
+      <text class="chart-axis" x="${PL - 6}" y="${+midY + 3}" text-anchor="end">${mid.toFixed(1)}</text>
       <text class="chart-axis" x="${PL - 6}" y="${h - PB + 4}" text-anchor="end">${min.toFixed(1)}</text>
       <path d="${area}" fill="url(#${gid})" class="chart-area"/>
       <path d="${path}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="chart-line"/>
+      <line class="chart-guide" x1="0" y1="${PT}" x2="0" y2="${h - PB}" stroke="${color}" stroke-width="1.5" stroke-dasharray="3 3" opacity="0"/>
+      <circle class="chart-halo" cx="0" cy="0" r="8" fill="${color}" opacity="0"/>
       ${dots}
-      <text class="chart-axis" x="${PL}" y="${h - 6}">${esc(points[0].label)}</text>
-      <text class="chart-axis" x="${w - PR}" y="${h - 6}" text-anchor="end">${esc(points[points.length - 1].label)}</text>`;
-    return this.svg(w, h, content, label);
+      <text class="chart-axis" x="${PL}" y="${h - 7}">${esc(points[0].label)}</text>
+      <text class="chart-axis" x="${w - PR}" y="${h - 7}" text-anchor="end">${esc(points[points.length - 1].label)}</text>`;
+    const svg = this.svg(w, h, content, label);
+    const guide = svg.querySelector(".chart-guide");
+    const halo = svg.querySelector(".chart-halo");
+
+    return this.wrapInteractive(svg, w, h, (idx, arg) => {
+      if (idx === "nearest") {
+        let best = 0, bestD = Infinity;
+        pts.forEach((p, i) => {
+          const d = Math.abs(p[0] - arg);
+          if (d < bestD) { bestD = d; best = i; }
+        });
+        return best;
+      }
+      if (idx < 0 || idx >= points.length) return null;
+      return {
+        k: points[idx].tip || points[idx].label,
+        v: `${points[idx].value}${unit}`,
+        x: pts[idx][0],
+        y: pts[idx][1]
+      };
+    }, (idx, info) => {
+      if (idx < 0 || !info) {
+        guide.setAttribute("opacity", "0");
+        halo.setAttribute("opacity", "0");
+      } else {
+        guide.setAttribute("x1", info.x.toFixed(1));
+        guide.setAttribute("x2", info.x.toFixed(1));
+        guide.setAttribute("opacity", "0.55");
+        halo.setAttribute("cx", info.x.toFixed(1));
+        halo.setAttribute("cy", info.y.toFixed(1));
+        halo.setAttribute("opacity", "0.18");
+      }
+    });
   },
 
   /* ---------- 柱状图（每日学习时长/任务完成） ---------- */
-  bars({ items, w = 620, h = 190, unit = "", label, highlightLast = true }) {
+  bars({ items, w = 620, h = 195, unit = "", label, highlightLast = true }) {
     // items: [{label, value, tip}]
     if (!items || !items.length) return null;
-    const PL = 8, PR = 8, PT = 18, PB = 28;
+    const PL = 10, PR = 10, PT = 20, PB = 28;
     const max = Math.max(1, ...items.map(i => i.value));
     const bw = (w - PL - PR) / items.length;
+    const midY = (PT + (h - PT - PB) * 0.5).toFixed(1);
+    const coords = [];
     const bars = items.map((it, i) => {
       const bh = Math.max(3, (h - PT - PB) * (it.value / max));
       const x = PL + i * bw + bw * 0.18;
       const y = h - PB - bh;
+      const cx = x + bw * 0.32;
+      coords.push({ x: cx, y });
       const isToday = highlightLast && i === items.length - 1;
       const zero = it.value === 0;
-      return `<g><rect class="bar${isToday ? " today" : ""}${zero ? " zero" : ""}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(bw * 0.64).toFixed(1)}" height="${bh.toFixed(1)}" rx="6"><title>${esc(it.tip || it.label)}：${it.value}${unit}</title></rect>
-      <text class="chart-axis" x="${(x + bw * 0.32).toFixed(1)}" y="${h - 8}" text-anchor="middle">${esc(it.label)}</text></g>`;
+      const showLabel = items.length <= 10 || i % 2 === 0 || i === items.length - 1;
+      return `<g>
+        <rect class="bar${isToday ? " today" : ""}${zero ? " zero" : ""}" data-bar="${i}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(bw * 0.64).toFixed(1)}" height="${bh.toFixed(1)}" rx="6"/>
+        ${showLabel ? `<text class="chart-axis" x="${cx.toFixed(1)}" y="${h - 8}" text-anchor="middle">${esc(it.label)}</text>` : ""}
+        <rect class="chart-hit" data-idx="${i}" x="${(PL + i * bw).toFixed(1)}" y="${PT}" width="${bw.toFixed(1)}" height="${(h - PT - PB).toFixed(1)}" fill="transparent" style="cursor:pointer"/>
+      </g>`;
     }).join("");
-    return this.svg(w, h, bars, label);
+    const grid = `
+      <line x1="${PL}" y1="${PT}" x2="${w - PR}" y2="${PT}" stroke="var(--line)" stroke-dasharray="3 4" stroke-width="1"/>
+      <line x1="${PL}" y1="${midY}" x2="${w - PR}" y2="${midY}" stroke="var(--line)" stroke-dasharray="3 4" stroke-width="1"/>
+      <line x1="${PL}" y1="${h - PB}" x2="${w - PR}" y2="${h - PB}" stroke="var(--line)" stroke-width="1.2"/>`;
+    const svg = this.svg(w, h, grid + bars, label);
+    const barEls = Array.from(svg.querySelectorAll("[data-bar]"));
+
+    return this.wrapInteractive(svg, w, h, (idx, arg) => {
+      if (idx === "nearest") {
+        const i = Math.floor((arg - PL) / bw);
+        return Math.min(items.length - 1, Math.max(0, i));
+      }
+      if (idx < 0 || idx >= items.length) return null;
+      const it = items[idx];
+      const valTxt = (unit.trim() === "分钟" && it.value >= 60) ? fmtMin(it.value) : `${it.value}${unit}`;
+      return {
+        k: it.tip || it.label,
+        v: valTxt,
+        x: coords[idx].x,
+        y: coords[idx].y
+      };
+    }, (idx) => {
+      barEls.forEach((b, i) => b.classList.toggle("is-active", i === idx));
+    });
   },
 
   /* ---------- 横向条形（科目分布） ---------- */
   hbars({ items, label }) {
-    // items: [{name, done, total, onClick}]
     if (!items || !items.length) return null;
     const rows = items.map(it => {
       const pct = it.total ? Math.round(it.done / it.total * 100) : 0;
@@ -1604,7 +1842,6 @@ const Charts = {
 
   /* ---------- 环形图（当日学习时长占比） ---------- */
   donut({ segments, size = 190, thickness = 26, centerText = "", centerSub = "", label }) {
-    // segments: [{name, value, color}]
     const total = segments.reduce((a, s) => a + (s.value || 0), 0);
     if (!total) return null;
     const r = (size - thickness) / 2, c = 2 * Math.PI * r, cx = size / 2, cy = size / 2;
@@ -1630,8 +1867,7 @@ const Charts = {
   },
 
   /* ---------- 热力图 ---------- */
-  heatmap({ weeks = 8, getState, getTitle, label }) {
-    // getState(dateStr) => "" | "part" | "full" | "plan"
+  heatmap({ weeks = 8, getState, getTitle }) {
     const t = today(), dow = (t.getDay() + 6) % 7;
     const mon = new Date(t); mon.setDate(t.getDate() - dow - 7 * (weeks - 1));
     const cells = [];
@@ -1907,7 +2143,6 @@ function mergeStates(local, remote) {
     blocks: mergeArr(local.blocks, remote.blocks),
     fitness: mergeDict(local.fitness, remote.fitness),
     weight: mergeDict(local.weight, remote.weight),
-    diet: mergeDict(local.diet, remote.diet),
     reviews: mergeDict(local.reviews, remote.reviews),
     quotes: local.quotes
   };
@@ -2093,10 +2328,9 @@ class SupabaseAdapter {
   /* ---------- 数据：拉取 ---------- */
   async pull() {
     const h = {};
-    const [tasks, blocks, diet, fitness, weight, reviews, settings] = await Promise.all([
+    const [tasks, blocks, fitness, weight, reviews, settings] = await Promise.all([
       this.req("/rest/v1/tasks?select=*", { auth: true, headers: h }),
       this.req("/rest/v1/blocks?select=*", { auth: true, headers: h }),
-      this.req("/rest/v1/diet_entries?select=*", { auth: true, headers: h }),
       this.req("/rest/v1/fitness_days?select=*", { auth: true, headers: h }),
       this.req("/rest/v1/weight_entries?select=*", { auth: true, headers: h }),
       this.req("/rest/v1/reviews?select=*", { auth: true, headers: h }),
@@ -2114,11 +2348,6 @@ class SupabaseAdapter {
       start: (r.start || "").slice(0, 5), end: (r.end || "").slice(0, 5), taskId: r.task_id || null,
       done: !!r.done, createdAt: ts(r.created_at) || Date.now(), updatedAt: ts(r.updated_at) || Date.now(), deleted: !!r.deleted
     }));
-    st.diet = {};
-    (diet || []).forEach(r => {
-      if (!st.diet[r.date]) st.diet[r.date] = [];
-      st.diet[r.date].push({ id: r.id, meal: r.meal, food: r.food, kcal: r.kcal, note: r.note || "", createdAt: ts(r.created_at) || Date.now(), updatedAt: ts(r.updated_at) || Date.now(), deleted: !!r.deleted });
-    });
     st.fitness = {};
     (fitness || []).forEach(r => {
       st.fitness[r.date] = { checks: r.checks || {}, note: r.note || "", rpe: r.rpe || "", updatedAt: ts(r.updated_at) || Date.now() };
@@ -2163,11 +2392,6 @@ class SupabaseAdapter {
         start: b.start, end: b.end, task_id: b.taskId || null, done: !!b.done,
         created_at: iso(b.createdAt), updated_at: iso(b.updatedAt), deleted: !!b.deleted
       }))),
-      Object.keys(state.diet).length && upsert("diet_entries", Object.entries(state.diet).flatMap(([date, items]) =>
-        (items || []).map(d => ({
-          id: d.id, user_id: me, date, meal: d.meal, food: d.food, kcal: d.kcal || 0, note: d.note || "",
-          created_at: iso(d.createdAt), updated_at: iso(d.updatedAt), deleted: !!d.deleted
-        })))),
       Object.keys(state.fitness).length && upsert("fitness_days", Object.entries(state.fitness).map(([date, rec]) => ({
         date, user_id: me, checks: rec.checks || {}, note: rec.note || "", rpe: rec.rpe || "", updated_at: iso(rec.updatedAt)
       }))),
@@ -2181,7 +2405,9 @@ class SupabaseAdapter {
         user_id: me,
         data: {
           examName: state.settings.examName, examDate: state.settings.examDate,
-          dietGoalKcal: state.settings.dietGoalKcal, weightGoal: state.settings.weightGoal,
+          examStartDate: state.settings.examStartDate || "",
+          pomodoroMin: state.settings.pomodoroMin ?? 25,
+          weightGoal: state.settings.weightGoal,
           training: state.settings.training,
           subjects: state.settings.subjects,
           study: state.study
@@ -2209,19 +2435,25 @@ class SupabaseAdapter {
 /* ================= 专注计时引擎（番茄钟） =================
  * 规则：
  * - 同时只允许一个计时；开始新的必须先结束或丢弃当前计时；
+ * - 支持番茄钟倒计时（默认 25 分钟）与自由正计时（targetMs=0）；
  * - 计时状态持久化到 localStorage，刷新/切页面不丢，恢复后继续累计；
- * - 暂停/继续只切换累计状态，不会产生重复时长；
- * - stop() 返回本次时长（分钟），由调用方记入对应事项，引擎不直接写业务数据。 */
+ * - 倒计时到达目标时长时触发声音、通知与全局状态提示；
+ * - stop() 返回本次实际时长（分钟），由调用方记入对应事项，引擎不直接写业务数据。 */
 "use strict";
 
+const DEFAULT_TITLE = "LifeOS · 个人生活操作系统";
+
 const Timer = {
-  active: null,   // { itemId, note, startedAt, accumMs, pausedAt }
+  active: null,   // { itemId, note, startedAt, accumMs, pausedAt, targetMs, notified }
   _tick: null,
 
   load() {
     try {
       const raw = JSON.parse(localStorage.getItem(TIMER_KEY) || "null");
-      if (raw && raw.itemId) this.active = raw;
+      if (raw && raw.itemId) {
+        if (raw.targetMs === undefined) raw.targetMs = 25 * 60000;
+        this.active = raw;
+      }
     } catch (e) { this.active = null; }
     return this.active;
   },
@@ -2233,22 +2465,48 @@ const Timer = {
     } catch (e) { /* 忽略 */ }
   },
 
-  isRunning() { return this.active && !this.active.pausedAt; },
+  isRunning() { return !!(this.active && !this.active.pausedAt); },
+  isCountdown() { return !!(this.active && this.active.targetMs > 0); },
   elapsedMs() {
     if (!this.active) return 0;
     const now = this.active.pausedAt || Date.now();
-    return this.active.accumMs + (now - this.active.startedAt);
+    return Math.max(0, this.active.accumMs + (now - this.active.startedAt));
+  },
+  remainingMs() {
+    if (!this.isCountdown()) return 0;
+    return Math.max(0, this.active.targetMs - this.elapsedMs());
+  },
+  isOvertime() {
+    return this.isCountdown() && this.elapsedMs() >= this.active.targetMs;
+  },
+  progress() {
+    if (!this.isCountdown()) return 0;
+    return Math.min(1, this.elapsedMs() / this.active.targetMs);
+  },
+  displayClock() {
+    if (!this.active) return "00:00";
+    if (!this.isCountdown()) return fmtClock(this.elapsedMs() / 1000);
+    const diff = this.active.targetMs - this.elapsedMs();
+    if (diff > 0) return fmtClock(Math.ceil(diff / 1000));
+    const overSec = Math.floor(-diff / 1000);
+    return overSec > 0 ? "+" + fmtClock(overSec) : "00:00";
   },
 
-  start(itemId, note) {
+  start(itemId, note, targetMin) {
     if (this.active) {
       UI.toast("已有计时在进行，请先结束或丢弃");
       return false;
     }
-    this.active = { itemId, note: note || "", startedAt: Date.now(), accumMs: 0, pausedAt: null };
+    const mins = targetMin !== undefined ? targetMin : (Store.state.settings.pomodoroMin ?? 25);
+    const targetMs = mins > 0 ? mins * 60000 : 0;
+    this.active = {
+      itemId, note: note || "", startedAt: Date.now(),
+      accumMs: 0, pausedAt: null, targetMs, notified: false
+    };
     this.persist();
     this.startTick();
-    UI.toast("计时开始");
+    this.syncUI();
+    UI.toast(mins > 0 ? `番茄钟开始（${mins} 分钟）` : "自由计时开始");
     return true;
   },
 
@@ -2257,6 +2515,7 @@ const Timer = {
     this.active.accumMs += Date.now() - this.active.startedAt;
     this.active.pausedAt = Date.now();
     this.persist();
+    this.syncUI();
     UI.toast("已暂停");
   },
 
@@ -2265,7 +2524,16 @@ const Timer = {
     this.active.startedAt = Date.now();
     this.active.pausedAt = null;
     this.persist();
+    this.syncUI();
     UI.toast("继续计时");
+  },
+
+  togglePause() {
+    if (!this.active) return;
+    if (this.isRunning()) this.pause();
+    else this.resume();
+    if (App.curView === "study") StudyView.render();
+    if (App.curView === "today") TodayView.render();
   },
 
   /* 结束：返回 { itemId, minutes } 并清空计时；不足 1 分钟按 1 分钟计 */
@@ -2281,15 +2549,111 @@ const Timer = {
     this.active = null;
     this.persist();
     this.stopTick();
+    this.syncUI();
+  },
+
+  checkAlarm() {
+    if (!this.active || !this.isCountdown() || this.active.notified) return;
+    if (this.elapsedMs() < this.active.targetMs) return;
+    this.active.notified = true;
+    this.persist();
+    this.playChime();
+    const item = Store.studyItems().find(x => x.id === this.active.itemId);
+    const name = item ? item.title : "专注计时";
+    const mins = Math.round(this.active.targetMs / 60000);
+    UI.toast(`时间到！已完成 ${mins} 分钟「${name}」`, 5000);
+    try {
+      if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+        new Notification("LifeOS · 专注时间到", { body: `已完成 ${mins} 分钟「${name}」，可前往结束并记录。` });
+      }
+    } catch (e) { /* 忽略通知权限异常 */ }
+    if (App.curView === "study") StudyView.render();
+  },
+
+  playChime() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ctx = new AC();
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = freq;
+        const t0 = ctx.currentTime + i * 0.14;
+        gain.gain.setValueAtTime(0.001, t0);
+        gain.gain.exponentialRampToValueAtTime(0.14, t0 + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.45);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t0);
+        osc.stop(t0 + 0.48);
+      });
+      setTimeout(() => ctx.close().catch(() => {}), 1500);
+    } catch (e) { /* 忽略音频播放限制 */ }
+  },
+
+  syncUI() {
+    const chip = document.getElementById("timerChip");
+    const chipName = document.getElementById("timerChipName");
+    const chipTime = document.getElementById("timerChipTime");
+    const chipToggle = document.getElementById("timerChipToggle");
+    const big = document.getElementById("timerBig");
+    const prog = document.getElementById("timerProgFill");
+    const sub = document.getElementById("timerSub");
+
+    if (!this.active) {
+      if (chip) chip.hidden = true;
+      if (document.title !== DEFAULT_TITLE) document.title = DEFAULT_TITLE;
+      return;
+    }
+
+    const clock = this.displayClock();
+    const running = this.isRunning();
+    const overtime = this.isOvertime();
+    const item = Store.studyItems().find(x => x.id === this.active.itemId);
+    const title = item ? item.title : "专注中";
+
+    if (big) {
+      big.textContent = clock;
+      big.classList.toggle("overtime", overtime);
+    }
+    if (prog && this.isCountdown()) {
+      prog.style.width = Math.round(this.progress() * 100) + "%";
+    }
+    if (sub && this.isCountdown()) {
+      sub.textContent = overtime
+        ? `已达成 ${Math.round(this.active.targetMs / 60000)} 分钟目标 · 额外专注中`
+        : `目标 ${Math.round(this.active.targetMs / 60000)} 分钟 · 已专注 ${Math.floor(this.elapsedMs() / 60000)} 分钟`;
+    }
+
+    if (chip) {
+      chip.hidden = false;
+      chip.classList.toggle("running", running);
+      chip.classList.toggle("paused", !running);
+      chip.classList.toggle("overtime", overtime);
+      if (chipName) chipName.textContent = title;
+      if (chipTime) chipTime.textContent = overtime ? "时间到 " + clock : clock;
+      if (chipToggle) {
+        chipToggle.setAttribute("aria-label", running ? "暂停计时" : "继续计时");
+        chipToggle.title = running ? "暂停" : "继续";
+        chipToggle.innerHTML = running
+          ? `<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>`
+          : `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5.5v13l11-6.5z"/></svg>`;
+      }
+    }
+
+    document.title = `${overtime ? "时间到 " : ""}${clock} · ${title} - LifeOS`;
   },
 
   startTick() {
     this.stopTick();
-    // 只更新学习页的大时钟（无全局浮动条）
+    this.syncUI();
     this._tick = setInterval(() => {
-      const big = document.getElementById("timerBig");
-      if (big) big.textContent = fmtClock(this.elapsedMs() / 1000);
-    }, 1000);
+      this.checkAlarm();
+      this.syncUI();
+    }, 500);
   },
   stopTick() {
     clearInterval(this._tick);
@@ -2299,7 +2663,12 @@ const Timer = {
   /* 恢复：页面加载时若有持久化计时，重启 tick */
   restore() {
     this.load();
-    if (this.active) this.startTick();
+    if (this.active) {
+      this.checkAlarm();
+      this.startTick();
+    } else {
+      this.syncUI();
+    }
   }
 };
 
@@ -2311,6 +2680,8 @@ const Timer = {
 "use strict";
 
 const TodayView = {
+  focusExpanded: false,
+
   render() {
     const el = document.getElementById("view-today");
     const t = today();
@@ -2327,11 +2698,33 @@ const TodayView = {
     this.fillSummary(ts);
   },
 
+  /* 让卡片头部与空白区域支持点击跳转，消除 › 箭头“点不动”的错位感 */
+  makeCardLink(card, view, label) {
+    card.classList.add("is-link");
+    card.addEventListener("click", e => {
+      if (e.target.closest("button, a, input, select, textarea, .task, .chart-interactive, .chart-tip")) return;
+      App.switchView(view);
+    });
+    const title = card.querySelector(".card-title");
+    if (title) {
+      title.setAttribute("tabindex", "0");
+      title.setAttribute("role", "link");
+      if (label) title.setAttribute("aria-label", label);
+      title.addEventListener("keydown", e => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          App.switchView(view);
+        }
+      });
+    }
+    return card;
+  },
+
   /* 顶部问候：叠在雪山横幅上；徽标是真实统计，副标题是固定问候语 */
   heroSection(greet, t, ts) {
     return UI.h("div", { class: "dash-hero" },
       UI.h("div", { class: "hero-left" },
-        UI.h("div", { class: "hi" }, `${greet}，Moon`, UI.h("span", { class: "wave", "aria-hidden": "true" }, "👋")),
+        UI.h("div", { class: "hi" }, `${greet}，孟想`, UI.h("span", { class: "wave", "aria-hidden": "true" }, "👋")),
         UI.h("div", { class: "sub" }, "今天也要加油呀，向着目标前进！"),
         UI.h("div", { class: "hero-badge" },
           UI.h("span", { id: "todaySummary" }, "正在整理今日数据…"))),
@@ -2351,19 +2744,21 @@ const TodayView = {
     summary.textContent = parts.join(" · ");
   },
 
-  /* 下一步：优先正在计时 → 逾期 → 今天到期 → 最高优先级 → 引导学习
-   * 逻辑与原版一致，仅作为细条展示，不占仪表盘视觉重量 */
+  /* 下一步：优先正在计时 → 逾期 → 今天到期 → 最高优先级 → 引导学习 */
   nextActionCard(ts) {
     const pri = { high: 0, normal: 1, low: 2 };
     const byPri = (a, b) => (pri[a.priority] ?? 1) - (pri[b.priority] ?? 1);
 
     if (Timer.active) {
       const item = Store.studyItems().find(x => x.id === Timer.active.itemId);
+      const modeTxt = Timer.isCountdown()
+        ? (Timer.isOvertime() ? "已到达目标时长，可继续或结束记录" : `倒计时中 · 剩余 ${Timer.displayClock()}`)
+        : (Timer.isRunning() ? "自由计时进行中，保持专注" : "已暂停");
       return UI.h("div", { class: "next-action" },
         UI.h("div", { class: "na-label" }, "正在计时"),
         UI.h("div", { class: "na-body" },
           UI.h("div", { class: "na-title" }, item ? item.title : "计时中"),
-          UI.h("div", { class: "na-sub" }, Timer.isRunning() ? "计时进行中，保持专注" : "已暂停")),
+          UI.h("div", { class: "na-sub" }, Timer.isRunning() ? modeTxt : `已暂停 · ${Timer.displayClock()}`)),
         UI.h("div", { class: "na-ops" },
           UI.h("button", { class: "btn small primary", type: "button", onclick: () => App.switchView("study") }, "回到计时")));
     }
@@ -2419,12 +2814,15 @@ const TodayView = {
     const open = Store.openTasks();
     const dueToday = open.filter(x => x.due === ts);
     const pri = { high: 0, normal: 1, low: 2 };
-    const focus = open.slice().sort((a, b) => {
+    const sorted = open.slice().sort((a, b) => {
       const ao = a.due && dayDiff(ts, a.due) < 0 ? 1 : 0, bo = b.due && dayDiff(ts, b.due) < 0 ? 1 : 0;
       if (ao !== bo) return bo - ao;
       if (a.due !== b.due) return a.due ? (b.due ? (a.due < b.due ? -1 : 1) : -1) : 1;
       return pri[a.priority] - pri[b.priority];
-    }).slice(0, 2);
+    });
+    const hasMore = sorted.length > 2;
+    const moreCount = Math.max(0, sorted.length - 2);
+    const focus = this.focusExpanded ? sorted : sorted.slice(0, 2);
     const doneToday = Store.state.tasks.filter(x => x.done && x.doneAt && dstr(new Date(x.doneAt)) === ts).length;
     const totalToday = doneToday + dueToday.length;
     const rate = totalToday ? Math.round(doneToday / totalToday * 100) : 0;
@@ -2434,21 +2832,35 @@ const TodayView = {
         icoEl("star"), "今日重点", UI.h("span", { class: "go" }, "›"),
         UI.h("span", { class: "extra" }, `今日已完成 ${doneToday}/${totalToday} · ${rate}%`)));
     const body = UI.h("div", { class: "card-body" });
-    const list = UI.h("div", { class: "focus-list" });
+    const list = UI.h("div", { class: "focus-list" + (this.focusExpanded ? " expanded" : "") });
     if (focus.length) focus.forEach(task => list.append(TasksView.taskRow(task, { compact: true })));
     else list.append(UI.empty("今日无待办任务", "去「任务」页添加，或给自己留一段自由时间"));
     body.append(list);
 
+    if (hasMore) {
+      const moreBtn = UI.h("button", {
+        class: "focus-more-btn" + (this.focusExpanded ? " open" : ""),
+        type: "button",
+        "aria-expanded": this.focusExpanded ? "true" : "false",
+        onclick: e => {
+          e.stopPropagation();
+          this.focusExpanded = !this.focusExpanded;
+          card.replaceWith(this.focusCard(ts));
+        }
+      }, this.focusExpanded ? "收起待办 ▴" : `+${moreCount} 项 ▾`);
+      body.append(UI.h("div", { class: "focus-more-row" }, moreBtn));
+    }
+
     const foot = UI.h("div", { class: "card-foot" },
       UI.h("div", { class: "focus-tip" },
         UI.h("span", { class: "dot" }),
-        focus.length ? `建议：先完成「${focus[0].title}」` : "建议：先挑一件最重要的事"),
+        sorted.length ? `建议：先完成「${sorted[0].title}」` : "建议：先挑一件最重要的事"),
       UI.h("button", { class: "btn pill", type: "button", onclick: () => App.switchView("study") }, "开始学习 →"));
     card.append(body, foot);
-    return card;
+    return this.makeCardLink(card, "tasks", "前往任务页");
   },
 
-  /* 考研倒计时（2 列） */
+  /* 考研倒计时（2 列）：支持自定义备考起始日，未设时按考前 120 天估算 */
   examCard(ts) {
     const s = Store.state.settings;
     const card = UI.h("div", { class: "card span2" },
@@ -2466,20 +2878,29 @@ const TodayView = {
         UI.h("button", { class: "btn pill", type: "button", onclick: () => App.switchView("settings") }, "去设置 →")));
     } else {
       const diff = dayDiff(ts, s.examDate);
-      const start = parseDate(s.examDate); start.setMonth(start.getMonth() - 4);
-      const total = Math.max(1, dayDiff(dstr(start), s.examDate));
-      const pct = diff > 0 ? Math.min(100, Math.max(2, Math.round((total - diff) / total * 100))) : 100;
+      let pct, badgeText;
+      if (s.examStartDate && s.examStartDate < s.examDate) {
+        const total = Math.max(1, dayDiff(s.examStartDate, s.examDate));
+        const elapsed = dayDiff(s.examStartDate, ts);
+        pct = diff <= 0 ? 100 : (elapsed <= 0 ? 0 : Math.min(100, Math.round(elapsed / total * 100)));
+        badgeText = diff <= 0 ? "已到考试日" : (elapsed < 0 ? `距开考准备 ${-elapsed} 天` : `进程 ${pct}%`);
+      } else {
+        const start = parseDate(s.examDate); start.setMonth(start.getMonth() - 4);
+        const total = Math.max(1, dayDiff(dstr(start), s.examDate));
+        pct = diff > 0 ? Math.min(100, Math.max(2, Math.round((total - diff) / total * 100))) : 100;
+        badgeText = `进程 ${pct}%`;
+      }
       row.append(
         UI.h("div", {},
           UI.h("div", { class: "metric" }, String(Math.max(0, diff)), UI.h("small", {}, "天")),
-          UI.h("div", { class: "metric-sub" }, "加油，未来可期！")),
+          UI.h("div", { class: "metric-sub" }, diff <= 0 ? "全力以赴，静待花开！" : "加油，未来可期！")),
         miniRing(pct, "备考进程"));
       body.append(row, UI.h("div", { class: "card-foot" },
         UI.h("span", { class: "hint" }, `${s.examName || "考试"} · ${s.examDate.replace(/-/g, "/")}`),
-        UI.h("span", { class: "badge-goal" }, `进程 ${pct}%`)));
+        UI.h("span", { class: "badge-goal" }, badgeText)));
     }
     card.append(body);
-    return card;
+    return this.makeCardLink(card, "settings", "前往设置考试日期与备考起始日");
   },
 
   /* 学习计时（2 列）：今日真实专注时长 */
@@ -2487,18 +2908,19 @@ const TodayView = {
     const min = Store.studyMinutes(ts);
     const hhmm = `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
     const running = !!Timer.active;
+    const pomoMin = Store.state.settings.pomodoroMin ?? 25;
     const card = UI.h("div", { class: "card span2" },
       UI.h("div", { class: "card-title" }, icoEl("play"), "学习计时", UI.h("span", { class: "go" }, "›")));
     const body = UI.h("div", { class: "card-body" },
       UI.h("div", { class: "metric" }, hhmm),
-      UI.h("div", { class: "metric-sub" }, running ? "时:分 · 正在计时，今日累计专注" : "时:分 · 今日累计专注，番茄钟 25 分钟"),
+      UI.h("div", { class: "metric-sub" }, running ? `进行中 · 剩余 ${Timer.displayClock()}` : `时:分 · 今日累计专注${pomoMin > 0 ? `，番茄钟 ${pomoMin} 分钟` : ""}`),
       UI.h("div", { class: "card-foot" },
         UI.h("span", { class: "hint" }, `本周 ${(Store.studyMinutesBetween(...weekRange()) / 60).toFixed(1)} h`),
-        UI.h("button", { class: "btn soft", type: "button", onclick: () => App.switchView("study") }, "开始专注")));
+        UI.h("button", { class: "btn soft", type: "button", onclick: () => App.switchView("study") }, running ? "查看计时" : "开始专注")));
     // 玻璃球装饰（纯视觉，不承载数据）
     const orb = UI.h("div", { "aria-hidden": "true", style: "position:absolute;right:-16px;bottom:-34px;width:104px;height:104px;border-radius:50%;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.92),rgba(120,165,255,.42) 46%,rgba(47,109,246,.04) 72%);pointer-events:none" });
     card.append(orb, body);
-    return card;
+    return this.makeCardLink(card, "study", "前往学习计时页");
   },
 
   /* 健身与增重（2 列）：真实体重 + 真实趋势 + 本周训练完成度 */
@@ -2531,7 +2953,7 @@ const TodayView = {
       UI.h("span", { class: "badge-goal" }, goal ? `目标 ${goal} kg` : "目标未设置"),
       UI.h("button", { class: "btn small", type: "button", onclick: () => App.switchView("fitness") }, "去记录 →")));
     card.append(body);
-    return card;
+    return this.makeCardLink(card, "fitness", "前往健身页");
   },
 
   /* 本周学习时长（2 列）：本周 7 天真实计时柱状图 */
@@ -2562,13 +2984,13 @@ const TodayView = {
       UI.h("div", { class: "card-foot", style: "padding-top:6px" },
         UI.h("span", { class: "hint" }, "数据来自专注计时"),
         UI.h("button", { class: "btn small", type: "button", onclick: () => App.switchView("study") }, "去学习 →")));
-    return card;
+    return this.makeCardLink(card, "study", "前往学习统计页");
   },
 
   /* 今日时间轴（3 列）：时间块 / 今日任务 / 今日学习记录，均为真实数据 */
   timelineCard(ts) {
     const card = UI.h("div", { class: "card span3" },
-      UI.h("div", { class: "card-title" }, icoEl("clock"), "今日时间轴",
+      UI.h("div", { class: "card-title" }, icoEl("clock"), "今日时间轴", UI.h("span", { class: "go" }, "›"),
         UI.h("span", { class: "extra" }, UI.h("button", { class: "btn small ghost", type: "button", style: "min-height:24px;padding:2px 6px;font-size:11px;box-shadow:none", onclick: () => App.switchView("tasks") }, "查看全部 →"))));
     const list = UI.h("div", { class: "timeline" });
     const rows = [];
@@ -2598,7 +3020,6 @@ const TodayView = {
     }
 
     if (!rows.length) {
-      // 明确标注为操作引导，不冒充任何已发生的记录
       list.append(UI.h("div", { class: "hint", style: "padding:2px 0 6px" }, "今天还没有安排记录，可以这样开始："));
       [
         { time: "待办", name: "添加一条今日到期的任务", sub: "任务页 · 回车快速添加" },
@@ -2612,7 +3033,7 @@ const TodayView = {
           UI.h("div", { class: "tl-sub" }, r.sub)))));
     } else {
       const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
-      rows.slice(0, 4).forEach((r, i) => {
+      rows.slice(0, 4).forEach((r) => {
         const inNow = /^\d{2}:\d{2}/.test(r.time) && (() => {
           const [a, b] = r.time.split("–").map(x => x.trim());
           const toM = s => { const [h, m] = (s || "").split(":").map(Number); return (h || 0) * 60 + (m || 0); };
@@ -2627,13 +3048,13 @@ const TodayView = {
       });
     }
     card.append(list);
-    return card;
+    return this.makeCardLink(card, "tasks", "前往任务页");
   },
 
   /* 快速入口 + 激励卡（3 列） */
   quickCard(ts) {
     const card = UI.h("div", { class: "card span3" },
-      UI.h("div", { class: "card-title" }, icoEl("grid"), "快速入口", UI.h("span", { class: "go" }, "›")));
+      UI.h("div", { class: "card-title" }, icoEl("grid"), "快速入口"));
     const items = [
       { view: "study", label: "学习", cls: "book", path: '<path d="M4 5a2 2 0 0 1 2-2h5v18H6a2 2 0 0 1-2-2V5z"/><path d="M20 5a2 2 0 0 0-2-2h-5v18h5a2 2 0 0 0 2-2V5z"/>' },
       { view: "fitness", label: "健身", cls: "fit", path: '<path d="M6.5 6.5h11v11h-11z"/><path d="M2 9v6M22 9v6M6.5 2v4M17.5 2v4M6.5 18v4M17.5 18v4"/>' },
@@ -2759,12 +3180,16 @@ function doneRateWeek() {
 
 const TasksView = {
   filter: "open",
-  filterSubj: "",
 
   render() {
     const el = document.getElementById("view-tasks");
     el.innerHTML = "";
-    el.append(this.addCard(), this.listCard());
+    const shell = UI.h("div", { class: "view-shell tasks-layout" },
+      this.addCard(),
+      this.listCard(),
+      this.summaryCard()
+    );
+    el.append(shell);
     this.renderList();
     this.renderCounts();
   },
@@ -2790,16 +3215,18 @@ const TasksView = {
       inp.focus();
     };
     inp.addEventListener("keydown", e => { if (e.key === "Enter") submit(); });
-    return UI.h("div", { class: "card" },
+    return UI.h("div", { class: "card tasks-add" },
       UI.h("div", { class: "card-title" }, UI.h("span", { class: "bar" }), "添加任务", UI.h("span", { class: "extra" }, "回车快速添加")),
-      UI.h("div", { class: "add-row" },
-        inp, due, pri,
-        UI.h("button", { class: "btn primary", type: "button", onclick: submit }, "添加"))
+      UI.h("div", { class: "stack", style: "gap:10px" },
+        inp,
+        UI.h("div", { class: "add-subrow" },
+          due, pri,
+          UI.h("button", { class: "btn primary", type: "button", onclick: submit }, "添加")))
     );
   },
 
   listCard() {
-    const card = UI.h("div", { class: "card" });
+    const card = UI.h("div", { class: "card tasks-main" });
     const filters = UI.h("div", { class: "filters", id: "taskFilters" },
       ...[
         { f: "open", label: "进行中" }, { f: "today", label: "今天" }, { f: "week", label: "本周" },
@@ -2808,17 +3235,36 @@ const TasksView = {
         const b = UI.h("button", { class: "chip" + (this.filter === x.f ? " active" : ""), type: "button", "data-f": x.f, "data-label": x.label }, x.label);
         b.addEventListener("click", () => { this.filter = x.f; this.render(); });
         return b;
-      }),
-      UI.select(
-        [{ value: "", label: "全部科目" }].concat(Store.subjects().map(s => ({ value: s.id, label: s.name })), [{ value: "__none", label: "未分类" }]),
-        this.filterSubj, {}
-      )
+      })
     );
-    filters.querySelector("select").addEventListener("change", e => { this.filterSubj = e.target.value; this.render(); });
     card.append(UI.h("div", { class: "card-title" }, UI.h("span", { class: "bar", style: "background:var(--coral)" }), "任务列表", UI.h("span", { class: "extra", id: "taskListExtra" })), filters);
     const list = UI.h("div", { class: "task-list", id: "taskList" });
     card.append(list);
     return card;
+  },
+
+  /* 桌面侧栏任务概览卡（宽屏下与列表并排，避免单列拉长） */
+  summaryCard() {
+    const ts = todayStr();
+    const all = Store.state.tasks.filter(t => !t.deleted);
+    const open = all.filter(t => !t.done);
+    const done = all.filter(t => t.done);
+    const over = open.filter(t => t.due && dayDiff(ts, t.due) < 0);
+    const high = open.filter(t => t.priority === "high");
+    const spent = all.reduce((a, t) => a + (t.spentMin || 0), 0);
+    const pct = all.length ? Math.round(done.length / all.length * 100) : 0;
+
+    return UI.h("div", { class: "card tasks-side" },
+      UI.h("div", { class: "card-title" }, UI.h("span", { class: "bar", style: "background:var(--green)" }), "任务概览"),
+      UI.h("div", { class: "tasks-summary-top" },
+        Charts.ring(pct, { size: 92, stroke: 9, color: "var(--blue)", label: "总完成" }),
+        UI.h("div", { class: "tasks-summary-kv" },
+          UI.h("div", { class: "ts-row" }, UI.h("span", {}, "待办任务"), UI.h("b", {}, `${open.length} 项`)),
+          UI.h("div", { class: "ts-row" }, UI.h("span", {}, "紧急优先"), UI.h("b", { style: high.length ? "color:var(--coral)" : "" }, `${high.length} 项`)),
+          UI.h("div", { class: "ts-row" }, UI.h("span", {}, "逾期提醒"), UI.h("b", { style: over.length ? "color:var(--coral)" : "" }, `${over.length} 项`)),
+          UI.h("div", { class: "ts-row" }, UI.h("span", {}, "累计投入"), UI.h("b", { style: "color:var(--blue)" }, fmtMin(spent))))),
+      UI.h("div", { class: "chart-note", style: "margin-top:10px" }, "点击任务右侧的时钟按钮，可直接关联学习计时并自动累计投入时长。")
+    );
   },
 
   renderCounts() {
@@ -2840,11 +3286,13 @@ const TasksView = {
     // 导航角标：今日待办 + 逾期
     const badge = nums.today + nums.over;
     const navBtn = document.querySelector('.nav-item[data-view="tasks"]');
-    let b = navBtn.querySelector(".badge");
-    if (badge > 0) {
-      if (!b) { b = UI.h("span", { class: "badge" }); navBtn.append(b); }
-      b.textContent = badge;
-    } else if (b) b.remove();
+    if (navBtn) {
+      let b = navBtn.querySelector(".badge");
+      if (badge > 0) {
+        if (!b) { b = UI.h("span", { class: "badge" }); navBtn.append(b); }
+        b.textContent = badge;
+      } else if (b) b.remove();
+    }
     const extra = document.getElementById("taskListExtra");
     if (extra) extra.textContent = `共 ${nums.all} 项`;
   },
@@ -2854,7 +3302,6 @@ const TasksView = {
     if (!list) return;
     const ts = todayStr(), [w0, w1] = weekRange();
     let items = Store.state.tasks.filter(t => !t.deleted);
-    if (this.filterSubj) items = items.filter(t => this.filterSubj === "__none" ? !t.subjectId : t.subjectId === this.filterSubj);
     if (this.filter === "open") items = items.filter(t => !t.done);
     else if (this.filter === "today") items = items.filter(t => !t.done && t.due === ts);
     else if (this.filter === "week") items = items.filter(t => !t.done && t.due && t.due >= w0 && t.due <= w1);
@@ -2871,7 +3318,7 @@ const TasksView = {
     list.innerHTML = "";
     if (!items.length) {
       const msg = this.filter === "done" ? "还没有完成的任务" : this.filter === "open" ? "任务全部清空" : "这个筛选下暂无任务";
-      list.append(UI.empty(msg, "换个筛选条件，或在上方添加一个任务"));
+      list.append(UI.empty(msg, "换个筛选条件，或在侧栏添加一个任务"));
       return;
     }
     items.forEach(t => list.append(this.taskRow(t)));
@@ -2885,7 +3332,7 @@ const TasksView = {
       UI.h("div", { class: "body" },
         UI.h("div", { class: "t-title" }, t.title),
         UI.h("div", { class: "t-meta" },
-          t.subjectId ? UI.h("span", { class: "tag tag-subject" }, Store.subjectName(t.subjectId)) : null,
+          t.subjectId && Store.subjectName(t.subjectId) ? UI.h("span", { class: "tag tag-subject" }, Store.subjectName(t.subjectId)) : null,
           t.due ? UI.h("span", { class: `tag tag-due ${dueCls(t.due, t.done)}` }, fmtDue(t.due)) : null,
           t.estMin ? UI.h("span", { class: "tag tag-due" }, `预计 ${fmtMin(t.estMin)}`) : null,
           t.spentMin ? UI.h("span", { class: "tag tag-spent" }, `已投入 ${fmtMin(t.spentMin)}`) : null,
@@ -2924,8 +3371,8 @@ const TasksView = {
     t.doneAt = t.done ? Date.now() : null;
     Store.touch(t);
     Store.save();
-    this.render(); this.renderCounts();
-    if (App.curView === "today") TodayView.render();
+    if (App.curView === "tasks") { this.render(); this.renderCounts(); }
+    else if (App.curView === "today") { TodayView.render(); this.renderCounts(); }
     UI.toast(t.done ? (t.spentMin ? `完成 ✓ 累计投入 ${fmtMin(t.spentMin)}` : "完成一项 ✓") : "已恢复为进行中");
   },
 
@@ -2935,7 +3382,8 @@ const TasksView = {
     t.deleted = true; // 软删除，保留墓碑
     Store.touch(t);
     Store.save();
-    this.render(); this.renderCounts();
+    if (App.curView === "tasks") { this.render(); this.renderCounts(); }
+    else if (App.curView === "today") { TodayView.render(); this.renderCounts(); }
     UI.toast("已删除");
   },
 
@@ -2945,13 +3393,14 @@ const TasksView = {
       submitText: "保存",
       body: (box) => {
         const title = UI.input({ value: t.title, required: true });
-        const subj = UI.select(Store.subjects().map(s => ({ value: s.id, label: s.name })), t.subjectId || "", { allLabel: "未分类" });
+        const hasSubj = Store.subjects().length > 0 || !!t.subjectId;
+        const subj = hasSubj ? UI.select(Store.subjects().map(s => ({ value: s.id, label: s.name })), t.subjectId || "", { allLabel: "未分类" }) : null;
         const due = UI.input({ type: "date", value: t.due || "" });
         const pri = UI.select([{ value: "normal", label: "普通" }, { value: "high", label: "紧急" }, { value: "low", label: "低优" }], t.priority);
         const est = UI.input({ type: "number", min: 0, max: 600, step: 5, value: t.estMin || "" });
+        box.append(UI.field("任务内容", title));
+        if (subj) box.append(UI.field("科目", subj));
         box.append(
-          UI.field("任务内容", title),
-          UI.field("科目", subj),
           UI.field("截止日期", due, "留空表示无截止日期"),
           UI.field("优先级", pri),
           UI.field("预计时长（分钟）", est, "用于日程规划参考，不影响实际记录")
@@ -2962,7 +3411,7 @@ const TasksView = {
         const f = box._get();
         if (!f.title.value.trim()) { UI.toast("任务内容不能为空"); return false; }
         t.title = f.title.value.trim();
-        t.subjectId = f.subj.value || null;
+        if (f.subj) t.subjectId = f.subj.value || null;
         t.due = f.due.value;
         t.priority = f.pri.value;
         t.estMin = parseInt(f.est.value || "0", 10) || 0;
@@ -2978,43 +3427,84 @@ const TasksView = {
 
 /* ================= src/js/views/study.js ================= */
 /* ================= 视图：学习（极简番茄钟） =================
- * 用户自建每日事项 → 点开始计时 → 按天累计 → 当日饼图 + 每日统计 */
+ * 用户自建每日事项 → 选定倒计时/正计时 → 点开始 → 按天累计 → 当日饼图 + 每日统计 */
 "use strict";
 
 const ITEM_COLORS = ["var(--blue)", "var(--violet)", "var(--coral)", "var(--green)", "var(--amber)", "var(--ink-2)", "var(--ink-3)", "#c9cbd0"];
+const POMO_PRESETS = [
+  { min: 15, label: "15 分" },
+  { min: 25, label: "25 分" },
+  { min: 45, label: "45 分" },
+  { min: 60, label: "60 分" },
+  { min: 0,  label: "自由正计时" }
+];
 
 const StudyView = {
   render() {
     const el = document.getElementById("view-study");
     if (!el) return;
     el.innerHTML = "";
-    el.append(
+    const shell = UI.h("div", { class: "view-shell study-layout" },
       this.timerCard(),
       this.itemsCard(),
       this.donutCard(),
       this.dailyCard()
     );
+    el.append(shell);
+    Timer.syncUI();
   },
 
   /* ---- 计时器 ---- */
   timerCard() {
     const card = UI.h("div", { class: "card study-timer" });
+    const curPreset = Store.state.settings.pomodoroMin ?? 25;
+    const notifBtn = (typeof Notification !== "undefined" && Notification.permission === "default")
+      ? UI.h("button", {
+          class: "btn small ghost", type: "button",
+          style: "font-size:11px;min-height:24px;padding:2px 8px",
+          onclick: async () => {
+            try {
+              const p = await Notification.requestPermission();
+              UI.toast(p === "granted" ? "已开启桌面到时提醒" : "未开启桌面通知，将使用页内提示与提示音");
+              this.render();
+            } catch (e) { /* 忽略 */ }
+          }
+        }, "开启桌面提醒")
+      : null;
+
     if (!Timer.active) {
+      const presets = UI.h("div", { class: "pomo-presets" },
+        POMO_PRESETS.map(p => UI.h("button", {
+          class: "chip" + (curPreset === p.min ? " active" : ""),
+          type: "button",
+          onclick: () => {
+            Store.state.settings.pomodoroMin = p.min;
+            Store.save();
+            this.render();
+          }
+        }, p.label))
+      );
       card.append(
-        UI.h("div", { class: "card-title" }, UI.h("span", { class: "bar", style: "background:var(--violet)" }), "专注计时"),
+        UI.h("div", { class: "card-title" },
+          UI.h("span", { class: "bar", style: "background:var(--violet)" }), "专注计时",
+          UI.h("span", { class: "extra" }, notifBtn || (curPreset > 0 ? `番茄钟 ${curPreset} 分钟` : "自由正计时"))),
         UI.h("div", { class: "timer-idle" },
-          UI.h("div", { class: "timer-idle-icon", "aria-hidden": "true" }, "◷"),
-          UI.h("div", {}, "在下方「今日事项」中选择一件事，点「开始」即可计时"),
-          UI.h("div", { class: "chart-note" }, "计时自动保存，刷新页面不丢失；同时只计一件事"))
+          UI.h("div", { class: "timer-idle-clock" }, curPreset > 0 ? `${String(curPreset).padStart(2, "0")}:00` : "00:00"),
+          presets,
+          UI.h("div", {}, "在右侧「今日事项」中选择一件事，点「开始」即可计时"),
+          UI.h("div", { class: "chart-note" }, "计时自动保存，切页与刷新不丢失；顶栏随时可感知剩余时间"))
       );
       return card;
     }
+
     const item = Store.studyItems().find(x => x.id === Timer.active.itemId);
     const running = Timer.isRunning();
+    const overtime = Timer.isOvertime();
+    const isCd = Timer.isCountdown();
     card.append(
       UI.h("div", { class: "card-title" },
         UI.h("span", { class: "bar", style: "background:var(--violet)" }), "专注计时",
-        UI.h("span", { class: "extra" }, running ? "进行中" : "已暂停")),
+        UI.h("span", { class: "extra" }, overtime ? "已达成目标" : (running ? "进行中" : "已暂停"))),
       UI.h("div", { class: "timer-running" },
         UI.h("div", { class: "timer-item-name" }, item ? item.title : "已删除的事项"),
         (() => {
@@ -3022,7 +3512,10 @@ const StudyView = {
           const t = Store.taskById(item.taskId);
           return t && !t.deleted ? UI.h("div", { class: "timer-task-hint" }, `关联任务：${t.title}`) : null;
         })(),
-        UI.h("div", { class: "timer-big", id: "timerBig" }, fmtClock(Timer.elapsedMs() / 1000)),
+        UI.h("div", { class: "timer-big" + (overtime ? " overtime" : ""), id: "timerBig" }, Timer.displayClock()),
+        isCd ? UI.h("div", { class: "timer-prog" },
+          UI.h("div", { class: "timer-prog-fill" + (overtime ? " done" : ""), id: "timerProgFill", style: `width:${Math.round(Timer.progress() * 100)}%` })) : null,
+        isCd ? UI.h("div", { class: "timer-sub", id: "timerSub" }, "") : null,
         UI.h("div", { class: "timer-ops" },
           UI.h("button", { class: "btn", type: "button", onclick: () => { running ? Timer.pause() : Timer.resume(); this.render(); } }, running ? "暂停" : "继续"),
           UI.h("button", { class: "btn primary", type: "button", onclick: () => this.stopTimer() }, "结束并记录"),
@@ -3131,7 +3624,6 @@ const StudyView = {
   },
 
   async removeItem(it) {
-    const used = Object.values(Store.studyDay(todayStr())).length;
     const ok = await UI.confirmDanger("删除事项", `确定删除「${it.title}」吗？历史学习记录会保留但不再显示名称。`, "确认删除");
     if (!ok) return;
     Store.state.study.items = Store.state.study.items.filter(x => x.id !== it.id);
@@ -3159,10 +3651,10 @@ const StudyView = {
     const chart = Charts.donut({ segments, centerText: fmtMin(total), centerSub: "今日总计" });
     if (chart) wrap.append(chart);
     const legend = UI.h("div", { class: "donut-legend" });
-    segments.forEach((s, i) => {
+    segments.forEach((s) => {
       const pct = Math.round(s.value / total * 100);
       legend.append(UI.h("div", { class: "donut-leg-row" },
-        UI.h("span", { class: "donut-leg-dot", style: `background:${ITEM_COLORS[items.findIndex(x => x.title === s.name) % ITEM_COLORS.length]}` }),
+        UI.h("span", { class: "donut-leg-dot", style: `background:${s.color}` }),
         UI.h("span", { class: "donut-leg-name" }, s.name),
         UI.h("span", { class: "donut-leg-val" }, `${fmtMin(s.value)} · ${pct}%`)));
     });
@@ -3178,15 +3670,14 @@ const StudyView = {
     );
     const days = [];
     for (let i = 13; i >= 0; i--) { const d = today(); d.setDate(d.getDate() - i); days.push(dstr(d)); }
-    const items = days.map(d => ({ label: d.slice(5).replace("-", "/"), value: Store.studyMinutes(d), tip: d }));
+    const items = days.map(d => ({ label: d.slice(5).replace("-", "/"), value: Store.studyMinutes(d), tip: `${d} ${WEEK_CN[parseDate(d).getDay()]}` }));
     const hasAny = items.some(x => x.value > 0);
     if (!hasAny) {
       card.append(UI.empty("暂无统计数据", "坚持记录几天，这里会出现每日时长"));
       return card;
     }
     card.append(UI.h("div", { class: "chart-box" }, Charts.bars({ items, unit: " 分钟", label: "最近 14 天每日学习时长" }),
-      UI.h("div", { class: "chart-note" }, "悬停柱子查看具体日期与时长")));
-    // 近 14 天汇总
+      UI.h("div", { class: "chart-note" }, "悬停或点击柱子查看具体日期与学习时长")));
     const [w0] = weekRange();
     const weekMin = Store.studyMinutesBetween(w0, todayStr());
     const activeDays = days.filter(d => Store.studyMinutes(d) > 0).length;
@@ -3207,14 +3698,16 @@ const FitnessView = {
   render() {
     const el = document.getElementById("view-fitness");
     el.innerHTML = "";
-    el.append(
+    const shell = UI.h("div", { class: "view-shell fit-layout" },
       this.banner(),
       this.statsRow(),
       this.todayCard(),
-      this.weightCard(),
-      this.dietCard(),
-      this.historyCard()
+      UI.h("div", { class: "fit-bottom" },
+        this.weightCard(),
+        this.historyCard()
+      )
     );
+    el.append(shell);
     // 卡片已挂载到文档，再渲染依赖 DOM 的图表与列表
     this.renderWeightChart();
     this.renderWeightList();
@@ -3256,7 +3749,7 @@ const FitnessView = {
       if (Store.state.fitness[dstr(d)]) streak++;
       else { if (i === 0) continue; break; }
     }
-    return UI.h("div", { class: "stat-row", style: "margin-bottom:16px" },
+    return UI.h("div", { class: "stat-row", style: "margin-bottom:14px" },
       UI.stat({ value: monthFit, label: "本月训练", color: "blue", sub: "天" }),
       UI.stat({ value: weekFit, label: "本周训练", color: "coral", sub: `计划 ${Store.state.settings.training.planDays.length} 次` }),
       UI.stat({ value: `${streak} 天`, label: "当前连续", color: streak ? "green" : "" }),
@@ -3349,7 +3842,6 @@ const FitnessView = {
     const ts = todayStr();
     const cur = Store.weightOf(ts);
     const goal = Store.state.settings.weightGoal;
-    const avg7 = Store.weight7Avg(ts);
     const card = UI.h("div", { class: "card" },
       UI.h("div", { class: "card-title" },
         UI.h("span", { class: "bar", style: "background:var(--violet)" }), "每日体重",
@@ -3394,23 +3886,22 @@ const FitnessView = {
       const d = today(); d.setDate(d.getDate() - i);
       const ds = dstr(d);
       const v = Store.weightOf(ds);
-      if (v !== null) series.push({ label: ds.slice(5).replace("-", "/"), value: v, date: ds });
+      if (v !== null) series.push({ label: ds.slice(5).replace("-", "/"), value: v, tip: `${ds} ${WEEK_CN[d.getDay()]}` });
     }
     const avg7 = Store.weight7Avg(todayStr());
-    const points = series.map(p => ({ label: p.label, value: p.value }));
-    const chart = Charts.line({ points, unit: " kg", label: "最近 30 天体重趋势" });
+    const chart = Charts.line({ points: series, unit: " kg", label: "最近 30 天体重趋势" });
     if (!chart) {
       box.append(UI.empty(series.length ? "只有一个记录" : "暂无体重记录", series.length ? "再记一天就能看到趋势曲线" : "每天花三秒记一下，30 天出趋势"));
       return;
     }
     box.append(UI.h("div", { style: "font-size:13px;font-weight:700;margin-bottom:8px" }, "最近 30 天体重趋势（kg）"), chart);
-    const notes = [];
-    if (avg7 !== null) notes.push(`7 日平均 ${avg7} kg（平滑日常波动）`);
+    const notes = ["悬停或点击节点查看日期与数值"];
+    if (avg7 !== null) notes.push(`7 日平均 ${avg7} kg`);
     if (series.length >= 2) {
       const d = +(series[series.length - 1].value - series[0].value).toFixed(1);
       notes.push(`区间变化 ${d > 0 ? "+" : ""}${d} kg`);
     }
-    if (notes.length) box.append(UI.h("div", { class: "chart-note" }, notes.join(" · ") + "。单次体重受水分和饮食影响，以 7 日均值判断趋势。"));
+    box.append(UI.h("div", { class: "chart-note" }, notes.join(" · ") + "。"));
   },
 
   renderWeightList() {
@@ -3439,59 +3930,6 @@ const FitnessView = {
     box.append(UI.h("div", { class: "sec-title", style: "margin-top:16px" }, UI.h("h2", {}, "体重历史"), UI.h("span", { class: "extra" }, "最近 10 条")), list);
   },
 
-  /* ---- 饮食 ---- */
-  dietCard() {
-    const ts = todayStr();
-    const goal = Store.state.settings.dietGoalKcal;
-    const kcal = Store.dietKcal(ts);
-    const card = UI.h("div", { class: "card" },
-      UI.h("div", { class: "card-title" },
-        UI.h("span", { class: "bar", style: "background:var(--amber)" }), "饮食记录",
-        UI.h("span", { class: "extra" }, goal ? `目标 ${goal} kcal/天` : "未设目标"),
-        UI.h("span", {},
-          UI.h("button", { class: "btn small", type: "button", onclick: () => SettingsView.editDietGoal() }, goal ? "修改目标" : "设目标")))
-    );
-    const rows = UI.h("div", { id: "dietRows" });
-    const items = Store.dietOf(ts);
-    if (items.length) {
-      items.forEach(it => {
-        rows.append(UI.h("div", { class: "diet-row" },
-          UI.h("span", { class: "meal" }, it.meal),
-          UI.h("span", { class: "food" }, it.food),
-          UI.h("span", { class: "kcal" }, `${it.kcal} kcal`),
-          UI.h("button", { class: "del", type: "button", "aria-label": "删除饮食记录", onclick: () => {
-            it.deleted = true; Store.touch(it); Store.save(); this.render(); UI.toast("已删除");
-          } }, UI.h("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "2.4", "stroke-linecap": "round" }, UI.h("path", { d: "M18 6L6 18M6 6l12 12" })))
-        ));
-      });
-    } else {
-      rows.append(UI.empty("今天还没有饮食记录", "热量为手动估算值，仅供趋势参考"));
-    }
-    card.append(rows);
-    const total = UI.h("div", { class: "diet-total" },
-      UI.h("span", {}, `今日摄入 ${kcal} kcal`),
-      UI.h("span", {}, goal ? (kcal > goal ? `超出 ${kcal - goal}` : `还可 ${goal - kcal}`) : "未设目标"));
-    card.append(total);
-    const meal = UI.select(MEALS.map(m => ({ value: m, label: m })), "早餐");
-    meal.style.maxWidth = "110px";
-    const food = UI.input({ placeholder: "食物名称" });
-    const kc = UI.input({ type: "number", min: 0, max: 5000, step: 10, placeholder: "kcal" });
-    kc.style.maxWidth = "100px";
-    const add = () => {
-      if (!food.value.trim()) { UI.toast("填写食物名称"); return; }
-      const v = parseInt(kc.value || "0", 10);
-      if (isNaN(v) || v < 0) { UI.toast("填写正确的热量数值"); return; }
-      if (!Store.state.diet[ts]) Store.state.diet[ts] = [];
-      Store.state.diet[ts].push({ id: uid(), meal: meal.value, food: food.value.trim(), kcal: v, note: "", createdAt: Date.now(), updatedAt: Date.now(), deleted: false });
-      Store.save(); this.render();
-      food.value = ""; kc.value = "";
-      UI.toast("已记录");
-    };
-    card.append(UI.h("div", { class: "add-row", style: "margin-top:12px" }, meal, food, kc, UI.h("button", { class: "btn primary", type: "button", onclick: add }, "添加")),
-      UI.h("div", { class: "chart-note" }, "热量来自你的手动输入或估算，不是精确测量；建议固定称重或按包装标签填写，保持口径一致。"));
-    return card;
-  },
-
   /* ---- 训练历史 ---- */
   historyCard() {
     const card = UI.h("div", { class: "card" },
@@ -3503,11 +3941,11 @@ const FitnessView = {
       list.append(UI.empty("还没有训练记录", "完成今日打卡后这里会出现历史"));
     } else {
       const plan = Store.state.settings.training;
-      const total = plan.exercises.reduce((a, e) => a + e.sets, 0);
+      const total = Math.max(1, plan.exercises.reduce((a, e) => a + e.sets, 0));
       dates.slice(0, 14).forEach(d => {
         const rec = Store.state.fitness[d];
         const done = plan.exercises.reduce((a, e) => a + ((rec.checks && rec.checks[e.id] || []).filter(Boolean).length), 0);
-        const pct = Math.round(done / total * 100);
+        const pct = Math.min(100, Math.round(done / total * 100));
         list.append(UI.h("div", { class: "hist-item" },
           UI.h("span", { class: "hist-date" }, `${d.slice(5).replace("-", "/")} ${WEEK_CN[parseDate(d).getDay()]}`),
           UI.h("span", { class: "hist-bar" }, UI.h("i", { style: `width:${pct}%` })),
@@ -3531,37 +3969,50 @@ const SettingsView = {
   render() {
     const el = document.getElementById("view-settings");
     el.innerHTML = "";
-    el.append(
+    const shell = UI.h("div", { class: "view-shell" },
       UI.h("div", { class: "row", style: "margin-bottom:14px" },
-        UI.h("button", { class: "btn small", type: "button", onclick: () => App.switchView("today") }, "← 返回今日")),
-      this.examCard(),
-      this.trainingCard(),
-      this.goalsCard(),
-      this.cloudCard(),
-      this.appearanceCard(),
-      this.dataCard()
+        UI.h("button", { class: "btn small", type: "button", onclick: () => App.switchView("today") }, "← 返回今日"),
+        UI.h("span", { style: "font-size:15px;font-weight:800;margin-left:4px" }, "系统设置")),
+      UI.h("div", { class: "settings-grid" },
+        UI.h("div", { class: "settings-col" },
+          this.examCard(),
+          this.trainingCard(),
+          this.goalsCard(),
+          this.appearanceCard()),
+        UI.h("div", { class: "settings-col" },
+          this.cloudCard(),
+          this.dataCard()))
     );
+    el.append(shell);
   },
 
   examCard() {
     const s = Store.state.settings;
     const name = UI.input({ value: s.examName, maxlength: 30 });
     const date = UI.input({ type: "date", value: s.examDate || "" });
+    const startDate = UI.input({ type: "date", value: s.examStartDate || "" });
     const save = () => {
+      if (startDate.value && date.value && startDate.value >= date.value) {
+        UI.toast("备考起始日需早于考试日期");
+        return;
+      }
       s.examName = name.value.trim() || "考试";
       s.examDate = date.value;
+      s.examStartDate = startDate.value;
       Store.save();
       if (App.curView === "today") TodayView.render();
       UI.toast("已保存");
     };
     name.addEventListener("change", save);
     date.addEventListener("change", save);
-    return UI.h("div", { class: "card" },
+    startDate.addEventListener("change", save);
+    return UI.h("div", { class: "card", id: "examCard" },
       UI.h("div", { class: "card-title" }, UI.h("span", { class: "bar" }), "考试倒计时"),
+      UI.field("考试名称", name),
       UI.h("div", { class: "grid2" },
-        UI.field("考试名称", name),
-        UI.field("考试日期", date)),
-      UI.h("div", { class: "field-hint" }, "日期以官方公告为准。首页倒计时和备考进度条由这里的数据计算。")
+        UI.field("备考起始日", startDate, "留空按考前 120 天估算"),
+        UI.field("考试日期", date, "以官方公告为准")),
+      UI.h("div", { class: "field-hint" }, "首页倒计时和备考进度条由这里的数据计算。")
     );
   },
 
@@ -3652,16 +4103,11 @@ const SettingsView = {
   goalsCard() {
     const s = Store.state.settings;
     const wg = UI.input({ type: "number", min: 30, max: 200, step: 0.1, value: s.weightGoal === null ? "" : s.weightGoal, placeholder: "例如 72.0" });
-    wg.style.maxWidth = "140px";
-    const dg = UI.input({ type: "number", min: 0, max: 8000, step: 50, value: s.dietGoalKcal || "", placeholder: "例如 2800" });
-    dg.style.maxWidth = "140px";
+    wg.style.maxWidth = "160px";
     wg.addEventListener("change", () => { s.weightGoal = wg.value === "" ? null : parseFloat(wg.value); Store.save(); if (App.curView === "fitness") FitnessView.render(); UI.toast("已保存"); });
-    dg.addEventListener("change", () => { s.dietGoalKcal = parseInt(dg.value || "0", 10) || 0; Store.save(); if (App.curView === "fitness") FitnessView.render(); UI.toast("已保存"); });
     return UI.h("div", { class: "card" },
       UI.h("div", { class: "card-title" }, UI.h("span", { class: "bar", style: "background:var(--violet)" }), "目标"),
-      UI.h("div", { class: "grid2" },
-        UI.field("目标体重（kg）", wg, "增重/减重目标，用于对照趋势"),
-        UI.field("每日热量目标（kcal）", dg, "0 表示不设置"))
+      UI.field("目标体重（kg）", wg, "增重/减重目标，用于首页与健身页对照趋势")
     );
   },
 
@@ -3803,7 +4249,6 @@ const SettingsView = {
   },
 
   editWeightGoal() { App.switchView("settings"); setTimeout(() => document.getElementById("view-settings").scrollIntoView({ behavior: "smooth" }), 60); },
-  editDietGoal() { App.switchView("settings"); setTimeout(() => document.getElementById("view-settings").scrollIntoView({ behavior: "smooth" }), 60); },
 
   appearanceCard() {
     const s = Store.state.settings;
@@ -3860,7 +4305,7 @@ const SettingsView = {
 
   async clearAll() {
     const ok = await UI.confirmDanger("清空所有数据",
-      "将删除全部任务、学习记录、训练记录、体重、饮食、日程和复盘数据，且不可恢复。强烈建议先「导出备份」。确定清空吗？", "全部清空");
+      "将删除全部任务、学习记录、训练记录、体重、日程和复盘数据，且不可恢复。强烈建议先「导出备份」。确定清空吗？", "全部清空");
     if (!ok) return;
     const ok2 = await UI.confirmDanger("再确认一次", "这是最后一次确认。清空后只能通过之前的备份文件恢复。", "确认清空");
     if (!ok2) return;
@@ -3896,15 +4341,20 @@ const App = {
     window.addEventListener("resize", () => this.moveNavPill());
   },
 
-  /* 启动动画：应用就绪后淡出（最短展示 600ms，避免一闪而过） */
+  /* 启动动画：仅在首次访问或数据迁移时展示，平时秒开 */
   hideSplash() {
+    try { localStorage.setItem("lifeos.seen", "1"); } catch (e) { /* 忽略 */ }
     const sp = document.getElementById("splash");
     if (!sp) return;
+    if (!Store.needsSplash) {
+      sp.remove();
+      return;
+    }
     const elapsed = performance.now();
     const wait = Math.max(0, 600 - elapsed);
     setTimeout(() => {
       sp.classList.add("hide");
-      setTimeout(() => sp.remove(), 600);
+      setTimeout(() => sp.remove(), 450);
     }, wait);
   },
 
@@ -3920,6 +4370,10 @@ const App = {
     document.getElementById("btnTheme").addEventListener("click", () => { Theme.toggle(); this.syncThemeIcon(); });
     document.getElementById("btnExport").addEventListener("click", () => this.exportData());
     document.getElementById("btnSettings").addEventListener("click", () => this.switchView("settings"));
+    const timerGo = document.getElementById("timerChipGo");
+    const timerToggle = document.getElementById("timerChipToggle");
+    if (timerGo) timerGo.addEventListener("click", () => this.switchView("study"));
+    if (timerToggle) timerToggle.addEventListener("click", () => Timer.togglePause());
     document.getElementById("syncChip").addEventListener("click", () => {
       if (!Sync.adapter) { App.switchView("settings"); setTimeout(() => document.getElementById("cloudCard").scrollIntoView({ behavior: "smooth" }), 80); return; }
       if (Sync.status === "loggedout") { App.switchView("settings"); setTimeout(() => document.getElementById("cloudCard").scrollIntoView({ behavior: "smooth" }), 80); return; }
@@ -3950,7 +4404,7 @@ const App = {
     window.scrollTo({ top: 0, behavior: "instant" });
     if (v === "today") TodayView.render();
     if (v === "tasks") { TasksView.render(); }
-    if (v === "study") StudyView.render();
+    if (v === "study") { StudyView.render(); Timer.syncUI(); }
     if (v === "fitness") FitnessView.render();
     if (v === "settings") SettingsView.render();
   },
@@ -4010,7 +4464,9 @@ const App = {
     const line = document.getElementById("dateLine");
     if (line) line.textContent = `${today().getFullYear()} 年 ${today().getMonth() + 1} 月 ${today().getDate()} 日 · ${WEEK_CN[today().getDay()]}`;
     this.switchView(this.curView);
+    TasksView.renderCounts();
     Sync.renderChip();
+    Timer.syncUI();
   },
 
   /* ---- 导入 / 导出 ---- */

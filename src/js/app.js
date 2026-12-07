@@ -19,15 +19,20 @@ const App = {
     window.addEventListener("resize", () => this.moveNavPill());
   },
 
-  /* 启动动画：应用就绪后淡出（最短展示 600ms，避免一闪而过） */
+  /* 启动动画：仅在首次访问或数据迁移时展示，平时秒开 */
   hideSplash() {
+    try { localStorage.setItem("lifeos.seen", "1"); } catch (e) { /* 忽略 */ }
     const sp = document.getElementById("splash");
     if (!sp) return;
+    if (!Store.needsSplash) {
+      sp.remove();
+      return;
+    }
     const elapsed = performance.now();
     const wait = Math.max(0, 600 - elapsed);
     setTimeout(() => {
       sp.classList.add("hide");
-      setTimeout(() => sp.remove(), 600);
+      setTimeout(() => sp.remove(), 450);
     }, wait);
   },
 
@@ -43,6 +48,10 @@ const App = {
     document.getElementById("btnTheme").addEventListener("click", () => { Theme.toggle(); this.syncThemeIcon(); });
     document.getElementById("btnExport").addEventListener("click", () => this.exportData());
     document.getElementById("btnSettings").addEventListener("click", () => this.switchView("settings"));
+    const timerGo = document.getElementById("timerChipGo");
+    const timerToggle = document.getElementById("timerChipToggle");
+    if (timerGo) timerGo.addEventListener("click", () => this.switchView("study"));
+    if (timerToggle) timerToggle.addEventListener("click", () => Timer.togglePause());
     document.getElementById("syncChip").addEventListener("click", () => {
       if (!Sync.adapter) { App.switchView("settings"); setTimeout(() => document.getElementById("cloudCard").scrollIntoView({ behavior: "smooth" }), 80); return; }
       if (Sync.status === "loggedout") { App.switchView("settings"); setTimeout(() => document.getElementById("cloudCard").scrollIntoView({ behavior: "smooth" }), 80); return; }
@@ -73,7 +82,7 @@ const App = {
     window.scrollTo({ top: 0, behavior: "instant" });
     if (v === "today") TodayView.render();
     if (v === "tasks") { TasksView.render(); }
-    if (v === "study") StudyView.render();
+    if (v === "study") { StudyView.render(); Timer.syncUI(); }
     if (v === "fitness") FitnessView.render();
     if (v === "settings") SettingsView.render();
   },
@@ -133,7 +142,9 @@ const App = {
     const line = document.getElementById("dateLine");
     if (line) line.textContent = `${today().getFullYear()} 年 ${today().getMonth() + 1} 月 ${today().getDate()} 日 · ${WEEK_CN[today().getDay()]}`;
     this.switchView(this.curView);
+    TasksView.renderCounts();
     Sync.renderChip();
+    Timer.syncUI();
   },
 
   /* ---- 导入 / 导出 ---- */

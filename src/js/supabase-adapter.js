@@ -167,10 +167,9 @@ class SupabaseAdapter {
   /* ---------- 数据：拉取 ---------- */
   async pull() {
     const h = {};
-    const [tasks, blocks, diet, fitness, weight, reviews, settings] = await Promise.all([
+    const [tasks, blocks, fitness, weight, reviews, settings] = await Promise.all([
       this.req("/rest/v1/tasks?select=*", { auth: true, headers: h }),
       this.req("/rest/v1/blocks?select=*", { auth: true, headers: h }),
-      this.req("/rest/v1/diet_entries?select=*", { auth: true, headers: h }),
       this.req("/rest/v1/fitness_days?select=*", { auth: true, headers: h }),
       this.req("/rest/v1/weight_entries?select=*", { auth: true, headers: h }),
       this.req("/rest/v1/reviews?select=*", { auth: true, headers: h }),
@@ -188,11 +187,6 @@ class SupabaseAdapter {
       start: (r.start || "").slice(0, 5), end: (r.end || "").slice(0, 5), taskId: r.task_id || null,
       done: !!r.done, createdAt: ts(r.created_at) || Date.now(), updatedAt: ts(r.updated_at) || Date.now(), deleted: !!r.deleted
     }));
-    st.diet = {};
-    (diet || []).forEach(r => {
-      if (!st.diet[r.date]) st.diet[r.date] = [];
-      st.diet[r.date].push({ id: r.id, meal: r.meal, food: r.food, kcal: r.kcal, note: r.note || "", createdAt: ts(r.created_at) || Date.now(), updatedAt: ts(r.updated_at) || Date.now(), deleted: !!r.deleted });
-    });
     st.fitness = {};
     (fitness || []).forEach(r => {
       st.fitness[r.date] = { checks: r.checks || {}, note: r.note || "", rpe: r.rpe || "", updatedAt: ts(r.updated_at) || Date.now() };
@@ -237,11 +231,6 @@ class SupabaseAdapter {
         start: b.start, end: b.end, task_id: b.taskId || null, done: !!b.done,
         created_at: iso(b.createdAt), updated_at: iso(b.updatedAt), deleted: !!b.deleted
       }))),
-      Object.keys(state.diet).length && upsert("diet_entries", Object.entries(state.diet).flatMap(([date, items]) =>
-        (items || []).map(d => ({
-          id: d.id, user_id: me, date, meal: d.meal, food: d.food, kcal: d.kcal || 0, note: d.note || "",
-          created_at: iso(d.createdAt), updated_at: iso(d.updatedAt), deleted: !!d.deleted
-        })))),
       Object.keys(state.fitness).length && upsert("fitness_days", Object.entries(state.fitness).map(([date, rec]) => ({
         date, user_id: me, checks: rec.checks || {}, note: rec.note || "", rpe: rec.rpe || "", updated_at: iso(rec.updatedAt)
       }))),
@@ -255,7 +244,9 @@ class SupabaseAdapter {
         user_id: me,
         data: {
           examName: state.settings.examName, examDate: state.settings.examDate,
-          dietGoalKcal: state.settings.dietGoalKcal, weightGoal: state.settings.weightGoal,
+          examStartDate: state.settings.examStartDate || "",
+          pomodoroMin: state.settings.pomodoroMin ?? 25,
+          weightGoal: state.settings.weightGoal,
           training: state.settings.training,
           subjects: state.settings.subjects,
           study: state.study

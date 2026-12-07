@@ -3,12 +3,16 @@
 
 const TasksView = {
   filter: "open",
-  filterSubj: "",
 
   render() {
     const el = document.getElementById("view-tasks");
     el.innerHTML = "";
-    el.append(this.addCard(), this.listCard());
+    const shell = UI.h("div", { class: "view-shell tasks-layout" },
+      this.addCard(),
+      this.listCard(),
+      this.summaryCard()
+    );
+    el.append(shell);
     this.renderList();
     this.renderCounts();
   },
@@ -34,16 +38,18 @@ const TasksView = {
       inp.focus();
     };
     inp.addEventListener("keydown", e => { if (e.key === "Enter") submit(); });
-    return UI.h("div", { class: "card" },
+    return UI.h("div", { class: "card tasks-add" },
       UI.h("div", { class: "card-title" }, UI.h("span", { class: "bar" }), "添加任务", UI.h("span", { class: "extra" }, "回车快速添加")),
-      UI.h("div", { class: "add-row" },
-        inp, due, pri,
-        UI.h("button", { class: "btn primary", type: "button", onclick: submit }, "添加"))
+      UI.h("div", { class: "stack", style: "gap:10px" },
+        inp,
+        UI.h("div", { class: "add-subrow" },
+          due, pri,
+          UI.h("button", { class: "btn primary", type: "button", onclick: submit }, "添加")))
     );
   },
 
   listCard() {
-    const card = UI.h("div", { class: "card" });
+    const card = UI.h("div", { class: "card tasks-main" });
     const filters = UI.h("div", { class: "filters", id: "taskFilters" },
       ...[
         { f: "open", label: "进行中" }, { f: "today", label: "今天" }, { f: "week", label: "本周" },
@@ -52,17 +58,36 @@ const TasksView = {
         const b = UI.h("button", { class: "chip" + (this.filter === x.f ? " active" : ""), type: "button", "data-f": x.f, "data-label": x.label }, x.label);
         b.addEventListener("click", () => { this.filter = x.f; this.render(); });
         return b;
-      }),
-      UI.select(
-        [{ value: "", label: "全部科目" }].concat(Store.subjects().map(s => ({ value: s.id, label: s.name })), [{ value: "__none", label: "未分类" }]),
-        this.filterSubj, {}
-      )
+      })
     );
-    filters.querySelector("select").addEventListener("change", e => { this.filterSubj = e.target.value; this.render(); });
     card.append(UI.h("div", { class: "card-title" }, UI.h("span", { class: "bar", style: "background:var(--coral)" }), "任务列表", UI.h("span", { class: "extra", id: "taskListExtra" })), filters);
     const list = UI.h("div", { class: "task-list", id: "taskList" });
     card.append(list);
     return card;
+  },
+
+  /* 桌面侧栏任务概览卡（宽屏下与列表并排，避免单列拉长） */
+  summaryCard() {
+    const ts = todayStr();
+    const all = Store.state.tasks.filter(t => !t.deleted);
+    const open = all.filter(t => !t.done);
+    const done = all.filter(t => t.done);
+    const over = open.filter(t => t.due && dayDiff(ts, t.due) < 0);
+    const high = open.filter(t => t.priority === "high");
+    const spent = all.reduce((a, t) => a + (t.spentMin || 0), 0);
+    const pct = all.length ? Math.round(done.length / all.length * 100) : 0;
+
+    return UI.h("div", { class: "card tasks-side" },
+      UI.h("div", { class: "card-title" }, UI.h("span", { class: "bar", style: "background:var(--green)" }), "任务概览"),
+      UI.h("div", { class: "tasks-summary-top" },
+        Charts.ring(pct, { size: 92, stroke: 9, color: "var(--blue)", label: "总完成" }),
+        UI.h("div", { class: "tasks-summary-kv" },
+          UI.h("div", { class: "ts-row" }, UI.h("span", {}, "待办任务"), UI.h("b", {}, `${open.length} 项`)),
+          UI.h("div", { class: "ts-row" }, UI.h("span", {}, "紧急优先"), UI.h("b", { style: high.length ? "color:var(--coral)" : "" }, `${high.length} 项`)),
+          UI.h("div", { class: "ts-row" }, UI.h("span", {}, "逾期提醒"), UI.h("b", { style: over.length ? "color:var(--coral)" : "" }, `${over.length} 项`)),
+          UI.h("div", { class: "ts-row" }, UI.h("span", {}, "累计投入"), UI.h("b", { style: "color:var(--blue)" }, fmtMin(spent))))),
+      UI.h("div", { class: "chart-note", style: "margin-top:10px" }, "点击任务右侧的时钟按钮，可直接关联学习计时并自动累计投入时长。")
+    );
   },
 
   renderCounts() {
@@ -84,11 +109,13 @@ const TasksView = {
     // 导航角标：今日待办 + 逾期
     const badge = nums.today + nums.over;
     const navBtn = document.querySelector('.nav-item[data-view="tasks"]');
-    let b = navBtn.querySelector(".badge");
-    if (badge > 0) {
-      if (!b) { b = UI.h("span", { class: "badge" }); navBtn.append(b); }
-      b.textContent = badge;
-    } else if (b) b.remove();
+    if (navBtn) {
+      let b = navBtn.querySelector(".badge");
+      if (badge > 0) {
+        if (!b) { b = UI.h("span", { class: "badge" }); navBtn.append(b); }
+        b.textContent = badge;
+      } else if (b) b.remove();
+    }
     const extra = document.getElementById("taskListExtra");
     if (extra) extra.textContent = `共 ${nums.all} 项`;
   },
@@ -98,7 +125,6 @@ const TasksView = {
     if (!list) return;
     const ts = todayStr(), [w0, w1] = weekRange();
     let items = Store.state.tasks.filter(t => !t.deleted);
-    if (this.filterSubj) items = items.filter(t => this.filterSubj === "__none" ? !t.subjectId : t.subjectId === this.filterSubj);
     if (this.filter === "open") items = items.filter(t => !t.done);
     else if (this.filter === "today") items = items.filter(t => !t.done && t.due === ts);
     else if (this.filter === "week") items = items.filter(t => !t.done && t.due && t.due >= w0 && t.due <= w1);
@@ -115,7 +141,7 @@ const TasksView = {
     list.innerHTML = "";
     if (!items.length) {
       const msg = this.filter === "done" ? "还没有完成的任务" : this.filter === "open" ? "任务全部清空" : "这个筛选下暂无任务";
-      list.append(UI.empty(msg, "换个筛选条件，或在上方添加一个任务"));
+      list.append(UI.empty(msg, "换个筛选条件，或在侧栏添加一个任务"));
       return;
     }
     items.forEach(t => list.append(this.taskRow(t)));
@@ -129,7 +155,7 @@ const TasksView = {
       UI.h("div", { class: "body" },
         UI.h("div", { class: "t-title" }, t.title),
         UI.h("div", { class: "t-meta" },
-          t.subjectId ? UI.h("span", { class: "tag tag-subject" }, Store.subjectName(t.subjectId)) : null,
+          t.subjectId && Store.subjectName(t.subjectId) ? UI.h("span", { class: "tag tag-subject" }, Store.subjectName(t.subjectId)) : null,
           t.due ? UI.h("span", { class: `tag tag-due ${dueCls(t.due, t.done)}` }, fmtDue(t.due)) : null,
           t.estMin ? UI.h("span", { class: "tag tag-due" }, `预计 ${fmtMin(t.estMin)}`) : null,
           t.spentMin ? UI.h("span", { class: "tag tag-spent" }, `已投入 ${fmtMin(t.spentMin)}`) : null,
@@ -168,8 +194,8 @@ const TasksView = {
     t.doneAt = t.done ? Date.now() : null;
     Store.touch(t);
     Store.save();
-    this.render(); this.renderCounts();
-    if (App.curView === "today") TodayView.render();
+    if (App.curView === "tasks") { this.render(); this.renderCounts(); }
+    else if (App.curView === "today") { TodayView.render(); this.renderCounts(); }
     UI.toast(t.done ? (t.spentMin ? `完成 ✓ 累计投入 ${fmtMin(t.spentMin)}` : "完成一项 ✓") : "已恢复为进行中");
   },
 
@@ -179,7 +205,8 @@ const TasksView = {
     t.deleted = true; // 软删除，保留墓碑
     Store.touch(t);
     Store.save();
-    this.render(); this.renderCounts();
+    if (App.curView === "tasks") { this.render(); this.renderCounts(); }
+    else if (App.curView === "today") { TodayView.render(); this.renderCounts(); }
     UI.toast("已删除");
   },
 
@@ -189,13 +216,14 @@ const TasksView = {
       submitText: "保存",
       body: (box) => {
         const title = UI.input({ value: t.title, required: true });
-        const subj = UI.select(Store.subjects().map(s => ({ value: s.id, label: s.name })), t.subjectId || "", { allLabel: "未分类" });
+        const hasSubj = Store.subjects().length > 0 || !!t.subjectId;
+        const subj = hasSubj ? UI.select(Store.subjects().map(s => ({ value: s.id, label: s.name })), t.subjectId || "", { allLabel: "未分类" }) : null;
         const due = UI.input({ type: "date", value: t.due || "" });
         const pri = UI.select([{ value: "normal", label: "普通" }, { value: "high", label: "紧急" }, { value: "low", label: "低优" }], t.priority);
         const est = UI.input({ type: "number", min: 0, max: 600, step: 5, value: t.estMin || "" });
+        box.append(UI.field("任务内容", title));
+        if (subj) box.append(UI.field("科目", subj));
         box.append(
-          UI.field("任务内容", title),
-          UI.field("科目", subj),
           UI.field("截止日期", due, "留空表示无截止日期"),
           UI.field("优先级", pri),
           UI.field("预计时长（分钟）", est, "用于日程规划参考，不影响实际记录")
@@ -206,7 +234,7 @@ const TasksView = {
         const f = box._get();
         if (!f.title.value.trim()) { UI.toast("任务内容不能为空"); return false; }
         t.title = f.title.value.trim();
-        t.subjectId = f.subj.value || null;
+        if (f.subj) t.subjectId = f.subj.value || null;
         t.due = f.due.value;
         t.priority = f.pri.value;
         t.estMin = parseInt(f.est.value || "0", 10) || 0;

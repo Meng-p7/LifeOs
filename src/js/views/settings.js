@@ -5,37 +5,50 @@ const SettingsView = {
   render() {
     const el = document.getElementById("view-settings");
     el.innerHTML = "";
-    el.append(
+    const shell = UI.h("div", { class: "view-shell" },
       UI.h("div", { class: "row", style: "margin-bottom:14px" },
-        UI.h("button", { class: "btn small", type: "button", onclick: () => App.switchView("today") }, "← 返回今日")),
-      this.examCard(),
-      this.trainingCard(),
-      this.goalsCard(),
-      this.cloudCard(),
-      this.appearanceCard(),
-      this.dataCard()
+        UI.h("button", { class: "btn small", type: "button", onclick: () => App.switchView("today") }, "← 返回今日"),
+        UI.h("span", { style: "font-size:15px;font-weight:800;margin-left:4px" }, "系统设置")),
+      UI.h("div", { class: "settings-grid" },
+        UI.h("div", { class: "settings-col" },
+          this.examCard(),
+          this.trainingCard(),
+          this.goalsCard(),
+          this.appearanceCard()),
+        UI.h("div", { class: "settings-col" },
+          this.cloudCard(),
+          this.dataCard()))
     );
+    el.append(shell);
   },
 
   examCard() {
     const s = Store.state.settings;
     const name = UI.input({ value: s.examName, maxlength: 30 });
     const date = UI.input({ type: "date", value: s.examDate || "" });
+    const startDate = UI.input({ type: "date", value: s.examStartDate || "" });
     const save = () => {
+      if (startDate.value && date.value && startDate.value >= date.value) {
+        UI.toast("备考起始日需早于考试日期");
+        return;
+      }
       s.examName = name.value.trim() || "考试";
       s.examDate = date.value;
+      s.examStartDate = startDate.value;
       Store.save();
       if (App.curView === "today") TodayView.render();
       UI.toast("已保存");
     };
     name.addEventListener("change", save);
     date.addEventListener("change", save);
-    return UI.h("div", { class: "card" },
+    startDate.addEventListener("change", save);
+    return UI.h("div", { class: "card", id: "examCard" },
       UI.h("div", { class: "card-title" }, UI.h("span", { class: "bar" }), "考试倒计时"),
+      UI.field("考试名称", name),
       UI.h("div", { class: "grid2" },
-        UI.field("考试名称", name),
-        UI.field("考试日期", date)),
-      UI.h("div", { class: "field-hint" }, "日期以官方公告为准。首页倒计时和备考进度条由这里的数据计算。")
+        UI.field("备考起始日", startDate, "留空按考前 120 天估算"),
+        UI.field("考试日期", date, "以官方公告为准")),
+      UI.h("div", { class: "field-hint" }, "首页倒计时和备考进度条由这里的数据计算。")
     );
   },
 
@@ -126,16 +139,11 @@ const SettingsView = {
   goalsCard() {
     const s = Store.state.settings;
     const wg = UI.input({ type: "number", min: 30, max: 200, step: 0.1, value: s.weightGoal === null ? "" : s.weightGoal, placeholder: "例如 72.0" });
-    wg.style.maxWidth = "140px";
-    const dg = UI.input({ type: "number", min: 0, max: 8000, step: 50, value: s.dietGoalKcal || "", placeholder: "例如 2800" });
-    dg.style.maxWidth = "140px";
+    wg.style.maxWidth = "160px";
     wg.addEventListener("change", () => { s.weightGoal = wg.value === "" ? null : parseFloat(wg.value); Store.save(); if (App.curView === "fitness") FitnessView.render(); UI.toast("已保存"); });
-    dg.addEventListener("change", () => { s.dietGoalKcal = parseInt(dg.value || "0", 10) || 0; Store.save(); if (App.curView === "fitness") FitnessView.render(); UI.toast("已保存"); });
     return UI.h("div", { class: "card" },
       UI.h("div", { class: "card-title" }, UI.h("span", { class: "bar", style: "background:var(--violet)" }), "目标"),
-      UI.h("div", { class: "grid2" },
-        UI.field("目标体重（kg）", wg, "增重/减重目标，用于对照趋势"),
-        UI.field("每日热量目标（kcal）", dg, "0 表示不设置"))
+      UI.field("目标体重（kg）", wg, "增重/减重目标，用于首页与健身页对照趋势")
     );
   },
 
@@ -277,7 +285,6 @@ const SettingsView = {
   },
 
   editWeightGoal() { App.switchView("settings"); setTimeout(() => document.getElementById("view-settings").scrollIntoView({ behavior: "smooth" }), 60); },
-  editDietGoal() { App.switchView("settings"); setTimeout(() => document.getElementById("view-settings").scrollIntoView({ behavior: "smooth" }), 60); },
 
   appearanceCard() {
     const s = Store.state.settings;
@@ -334,7 +341,7 @@ const SettingsView = {
 
   async clearAll() {
     const ok = await UI.confirmDanger("清空所有数据",
-      "将删除全部任务、学习记录、训练记录、体重、饮食、日程和复盘数据，且不可恢复。强烈建议先「导出备份」。确定清空吗？", "全部清空");
+      "将删除全部任务、学习记录、训练记录、体重、日程和复盘数据，且不可恢复。强烈建议先「导出备份」。确定清空吗？", "全部清空");
     if (!ok) return;
     const ok2 = await UI.confirmDanger("再确认一次", "这是最后一次确认。清空后只能通过之前的备份文件恢复。", "确认清空");
     if (!ok2) return;

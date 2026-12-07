@@ -14,8 +14,8 @@ VIEWS = ["today", "tasks", "study", "fitness", "settings"]
 
 def shoot(page, tag):
     for v in VIEWS:
-        if v == "today":
-            page.click('.nav-item[data-view="today"]')
+        if v == "settings":
+            page.click("#btnSettings")
         else:
             page.click(f'.nav-item[data-view="{v}"]')
         page.wait_for_timeout(450)

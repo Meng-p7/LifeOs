@@ -253,7 +253,6 @@ function mergeStates(local, remote) {
     blocks: mergeArr(local.blocks, remote.blocks),
     fitness: mergeDict(local.fitness, remote.fitness),
     weight: mergeDict(local.weight, remote.weight),
-    diet: mergeDict(local.diet, remote.diet),
     reviews: mergeDict(local.reviews, remote.reviews),
     quotes: local.quotes
   };

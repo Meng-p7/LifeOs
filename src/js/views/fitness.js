@@ -5,14 +5,16 @@ const FitnessView = {
   render() {
     const el = document.getElementById("view-fitness");
     el.innerHTML = "";
-    el.append(
+    const shell = UI.h("div", { class: "view-shell fit-layout" },
       this.banner(),
       this.statsRow(),
       this.todayCard(),
-      this.weightCard(),
-      this.dietCard(),
-      this.historyCard()
+      UI.h("div", { class: "fit-bottom" },
+        this.weightCard(),
+        this.historyCard()
+      )
     );
+    el.append(shell);
     // 卡片已挂载到文档，再渲染依赖 DOM 的图表与列表
     this.renderWeightChart();
     this.renderWeightList();
@@ -54,7 +56,7 @@ const FitnessView = {
       if (Store.state.fitness[dstr(d)]) streak++;
       else { if (i === 0) continue; break; }
     }
-    return UI.h("div", { class: "stat-row", style: "margin-bottom:16px" },
+    return UI.h("div", { class: "stat-row", style: "margin-bottom:14px" },
       UI.stat({ value: monthFit, label: "本月训练", color: "blue", sub: "天" }),
       UI.stat({ value: weekFit, label: "本周训练", color: "coral", sub: `计划 ${Store.state.settings.training.planDays.length} 次` }),
       UI.stat({ value: `${streak} 天`, label: "当前连续", color: streak ? "green" : "" }),
@@ -147,7 +149,6 @@ const FitnessView = {
     const ts = todayStr();
     const cur = Store.weightOf(ts);
     const goal = Store.state.settings.weightGoal;
-    const avg7 = Store.weight7Avg(ts);
     const card = UI.h("div", { class: "card" },
       UI.h("div", { class: "card-title" },
         UI.h("span", { class: "bar", style: "background:var(--violet)" }), "每日体重",
@@ -192,23 +193,22 @@ const FitnessView = {
       const d = today(); d.setDate(d.getDate() - i);
       const ds = dstr(d);
       const v = Store.weightOf(ds);
-      if (v !== null) series.push({ label: ds.slice(5).replace("-", "/"), value: v, date: ds });
+      if (v !== null) series.push({ label: ds.slice(5).replace("-", "/"), value: v, tip: `${ds} ${WEEK_CN[d.getDay()]}` });
     }
     const avg7 = Store.weight7Avg(todayStr());
-    const points = series.map(p => ({ label: p.label, value: p.value }));
-    const chart = Charts.line({ points, unit: " kg", label: "最近 30 天体重趋势" });
+    const chart = Charts.line({ points: series, unit: " kg", label: "最近 30 天体重趋势" });
     if (!chart) {
       box.append(UI.empty(series.length ? "只有一个记录" : "暂无体重记录", series.length ? "再记一天就能看到趋势曲线" : "每天花三秒记一下，30 天出趋势"));
       return;
     }
     box.append(UI.h("div", { style: "font-size:13px;font-weight:700;margin-bottom:8px" }, "最近 30 天体重趋势（kg）"), chart);
-    const notes = [];
-    if (avg7 !== null) notes.push(`7 日平均 ${avg7} kg（平滑日常波动）`);
+    const notes = ["悬停或点击节点查看日期与数值"];
+    if (avg7 !== null) notes.push(`7 日平均 ${avg7} kg`);
     if (series.length >= 2) {
       const d = +(series[series.length - 1].value - series[0].value).toFixed(1);
       notes.push(`区间变化 ${d > 0 ? "+" : ""}${d} kg`);
     }
-    if (notes.length) box.append(UI.h("div", { class: "chart-note" }, notes.join(" · ") + "。单次体重受水分和饮食影响，以 7 日均值判断趋势。"));
+    box.append(UI.h("div", { class: "chart-note" }, notes.join(" · ") + "。"));
   },
 
   renderWeightList() {
@@ -237,59 +237,6 @@ const FitnessView = {
     box.append(UI.h("div", { class: "sec-title", style: "margin-top:16px" }, UI.h("h2", {}, "体重历史"), UI.h("span", { class: "extra" }, "最近 10 条")), list);
   },
 
-  /* ---- 饮食 ---- */
-  dietCard() {
-    const ts = todayStr();
-    const goal = Store.state.settings.dietGoalKcal;
-    const kcal = Store.dietKcal(ts);
-    const card = UI.h("div", { class: "card" },
-      UI.h("div", { class: "card-title" },
-        UI.h("span", { class: "bar", style: "background:var(--amber)" }), "饮食记录",
-        UI.h("span", { class: "extra" }, goal ? `目标 ${goal} kcal/天` : "未设目标"),
-        UI.h("span", {},
-          UI.h("button", { class: "btn small", type: "button", onclick: () => SettingsView.editDietGoal() }, goal ? "修改目标" : "设目标")))
-    );
-    const rows = UI.h("div", { id: "dietRows" });
-    const items = Store.dietOf(ts);
-    if (items.length) {
-      items.forEach(it => {
-        rows.append(UI.h("div", { class: "diet-row" },
-          UI.h("span", { class: "meal" }, it.meal),
-          UI.h("span", { class: "food" }, it.food),
-          UI.h("span", { class: "kcal" }, `${it.kcal} kcal`),
-          UI.h("button", { class: "del", type: "button", "aria-label": "删除饮食记录", onclick: () => {
-            it.deleted = true; Store.touch(it); Store.save(); this.render(); UI.toast("已删除");
-          } }, UI.h("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "2.4", "stroke-linecap": "round" }, UI.h("path", { d: "M18 6L6 18M6 6l12 12" })))
-        ));
-      });
-    } else {
-      rows.append(UI.empty("今天还没有饮食记录", "热量为手动估算值，仅供趋势参考"));
-    }
-    card.append(rows);
-    const total = UI.h("div", { class: "diet-total" },
-      UI.h("span", {}, `今日摄入 ${kcal} kcal`),
-      UI.h("span", {}, goal ? (kcal > goal ? `超出 ${kcal - goal}` : `还可 ${goal - kcal}`) : "未设目标"));
-    card.append(total);
-    const meal = UI.select(MEALS.map(m => ({ value: m, label: m })), "早餐");
-    meal.style.maxWidth = "110px";
-    const food = UI.input({ placeholder: "食物名称" });
-    const kc = UI.input({ type: "number", min: 0, max: 5000, step: 10, placeholder: "kcal" });
-    kc.style.maxWidth = "100px";
-    const add = () => {
-      if (!food.value.trim()) { UI.toast("填写食物名称"); return; }
-      const v = parseInt(kc.value || "0", 10);
-      if (isNaN(v) || v < 0) { UI.toast("填写正确的热量数值"); return; }
-      if (!Store.state.diet[ts]) Store.state.diet[ts] = [];
-      Store.state.diet[ts].push({ id: uid(), meal: meal.value, food: food.value.trim(), kcal: v, note: "", createdAt: Date.now(), updatedAt: Date.now(), deleted: false });
-      Store.save(); this.render();
-      food.value = ""; kc.value = "";
-      UI.toast("已记录");
-    };
-    card.append(UI.h("div", { class: "add-row", style: "margin-top:12px" }, meal, food, kc, UI.h("button", { class: "btn primary", type: "button", onclick: add }, "添加")),
-      UI.h("div", { class: "chart-note" }, "热量来自你的手动输入或估算，不是精确测量；建议固定称重或按包装标签填写，保持口径一致。"));
-    return card;
-  },
-
   /* ---- 训练历史 ---- */
   historyCard() {
     const card = UI.h("div", { class: "card" },
@@ -301,11 +248,11 @@ const FitnessView = {
       list.append(UI.empty("还没有训练记录", "完成今日打卡后这里会出现历史"));
     } else {
       const plan = Store.state.settings.training;
-      const total = plan.exercises.reduce((a, e) => a + e.sets, 0);
+      const total = Math.max(1, plan.exercises.reduce((a, e) => a + e.sets, 0));
       dates.slice(0, 14).forEach(d => {
         const rec = Store.state.fitness[d];
         const done = plan.exercises.reduce((a, e) => a + ((rec.checks && rec.checks[e.id] || []).filter(Boolean).length), 0);
-        const pct = Math.round(done / total * 100);
+        const pct = Math.min(100, Math.round(done / total * 100));
         list.append(UI.h("div", { class: "hist-item" },
           UI.h("span", { class: "hist-date" }, `${d.slice(5).replace("-", "/")} ${WEEK_CN[parseDate(d).getDay()]}`),
           UI.h("span", { class: "hist-bar" }, UI.h("i", { style: `width:${pct}%` })),

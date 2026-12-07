@@ -4,6 +4,8 @@
 "use strict";
 
 const TodayView = {
+  focusExpanded: false,
+
   render() {
     const el = document.getElementById("view-today");
     const t = today();
@@ -18,6 +20,28 @@ const TodayView = {
       this.dashGrid(ts)
     );
     this.fillSummary(ts);
+  },
+
+  /* 让卡片头部与空白区域支持点击跳转，消除 › 箭头“点不动”的错位感 */
+  makeCardLink(card, view, label) {
+    card.classList.add("is-link");
+    card.addEventListener("click", e => {
+      if (e.target.closest("button, a, input, select, textarea, .task, .chart-interactive, .chart-tip")) return;
+      App.switchView(view);
+    });
+    const title = card.querySelector(".card-title");
+    if (title) {
+      title.setAttribute("tabindex", "0");
+      title.setAttribute("role", "link");
+      if (label) title.setAttribute("aria-label", label);
+      title.addEventListener("keydown", e => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          App.switchView(view);
+        }
+      });
+    }
+    return card;
   },
 
   /* 顶部问候：叠在雪山横幅上；徽标是真实统计，副标题是固定问候语 */
@@ -44,19 +68,21 @@ const TodayView = {
     summary.textContent = parts.join(" · ");
   },
 
-  /* 下一步：优先正在计时 → 逾期 → 今天到期 → 最高优先级 → 引导学习
-   * 逻辑与原版一致，仅作为细条展示，不占仪表盘视觉重量 */
+  /* 下一步：优先正在计时 → 逾期 → 今天到期 → 最高优先级 → 引导学习 */
   nextActionCard(ts) {
     const pri = { high: 0, normal: 1, low: 2 };
     const byPri = (a, b) => (pri[a.priority] ?? 1) - (pri[b.priority] ?? 1);
 
     if (Timer.active) {
       const item = Store.studyItems().find(x => x.id === Timer.active.itemId);
+      const modeTxt = Timer.isCountdown()
+        ? (Timer.isOvertime() ? "已到达目标时长，可继续或结束记录" : `倒计时中 · 剩余 ${Timer.displayClock()}`)
+        : (Timer.isRunning() ? "自由计时进行中，保持专注" : "已暂停");
       return UI.h("div", { class: "next-action" },
         UI.h("div", { class: "na-label" }, "正在计时"),
         UI.h("div", { class: "na-body" },
           UI.h("div", { class: "na-title" }, item ? item.title : "计时中"),
-          UI.h("div", { class: "na-sub" }, Timer.isRunning() ? "计时进行中，保持专注" : "已暂停")),
+          UI.h("div", { class: "na-sub" }, Timer.isRunning() ? modeTxt : `已暂停 · ${Timer.displayClock()}`)),
         UI.h("div", { class: "na-ops" },
           UI.h("button", { class: "btn small primary", type: "button", onclick: () => App.switchView("study") }, "回到计时")));
     }
@@ -112,12 +138,15 @@ const TodayView = {
     const open = Store.openTasks();
     const dueToday = open.filter(x => x.due === ts);
     const pri = { high: 0, normal: 1, low: 2 };
-    const focus = open.slice().sort((a, b) => {
+    const sorted = open.slice().sort((a, b) => {
       const ao = a.due && dayDiff(ts, a.due) < 0 ? 1 : 0, bo = b.due && dayDiff(ts, b.due) < 0 ? 1 : 0;
       if (ao !== bo) return bo - ao;
       if (a.due !== b.due) return a.due ? (b.due ? (a.due < b.due ? -1 : 1) : -1) : 1;
       return pri[a.priority] - pri[b.priority];
-    }).slice(0, 2);
+    });
+    const hasMore = sorted.length > 2;
+    const moreCount = Math.max(0, sorted.length - 2);
+    const focus = this.focusExpanded ? sorted : sorted.slice(0, 2);
     const doneToday = Store.state.tasks.filter(x => x.done && x.doneAt && dstr(new Date(x.doneAt)) === ts).length;
     const totalToday = doneToday + dueToday.length;
     const rate = totalToday ? Math.round(doneToday / totalToday * 100) : 0;
@@ -127,21 +156,35 @@ const TodayView = {
         icoEl("star"), "今日重点", UI.h("span", { class: "go" }, "›"),
         UI.h("span", { class: "extra" }, `今日已完成 ${doneToday}/${totalToday} · ${rate}%`)));
     const body = UI.h("div", { class: "card-body" });
-    const list = UI.h("div", { class: "focus-list" });
+    const list = UI.h("div", { class: "focus-list" + (this.focusExpanded ? " expanded" : "") });
     if (focus.length) focus.forEach(task => list.append(TasksView.taskRow(task, { compact: true })));
     else list.append(UI.empty("今日无待办任务", "去「任务」页添加，或给自己留一段自由时间"));
     body.append(list);
 
+    if (hasMore) {
+      const moreBtn = UI.h("button", {
+        class: "focus-more-btn" + (this.focusExpanded ? " open" : ""),
+        type: "button",
+        "aria-expanded": this.focusExpanded ? "true" : "false",
+        onclick: e => {
+          e.stopPropagation();
+          this.focusExpanded = !this.focusExpanded;
+          card.replaceWith(this.focusCard(ts));
+        }
+      }, this.focusExpanded ? "收起待办 ▴" : `+${moreCount} 项 ▾`);
+      body.append(UI.h("div", { class: "focus-more-row" }, moreBtn));
+    }
+
     const foot = UI.h("div", { class: "card-foot" },
       UI.h("div", { class: "focus-tip" },
         UI.h("span", { class: "dot" }),
-        focus.length ? `建议：先完成「${focus[0].title}」` : "建议：先挑一件最重要的事"),
+        sorted.length ? `建议：先完成「${sorted[0].title}」` : "建议：先挑一件最重要的事"),
       UI.h("button", { class: "btn pill", type: "button", onclick: () => App.switchView("study") }, "开始学习 →"));
     card.append(body, foot);
-    return card;
+    return this.makeCardLink(card, "tasks", "前往任务页");
   },
 
-  /* 考研倒计时（2 列） */
+  /* 考研倒计时（2 列）：支持自定义备考起始日，未设时按考前 120 天估算 */
   examCard(ts) {
     const s = Store.state.settings;
     const card = UI.h("div", { class: "card span2" },
@@ -159,20 +202,29 @@ const TodayView = {
         UI.h("button", { class: "btn pill", type: "button", onclick: () => App.switchView("settings") }, "去设置 →")));
     } else {
       const diff = dayDiff(ts, s.examDate);
-      const start = parseDate(s.examDate); start.setMonth(start.getMonth() - 4);
-      const total = Math.max(1, dayDiff(dstr(start), s.examDate));
-      const pct = diff > 0 ? Math.min(100, Math.max(2, Math.round((total - diff) / total * 100))) : 100;
+      let pct, badgeText;
+      if (s.examStartDate && s.examStartDate < s.examDate) {
+        const total = Math.max(1, dayDiff(s.examStartDate, s.examDate));
+        const elapsed = dayDiff(s.examStartDate, ts);
+        pct = diff <= 0 ? 100 : (elapsed <= 0 ? 0 : Math.min(100, Math.round(elapsed / total * 100)));
+        badgeText = diff <= 0 ? "已到考试日" : (elapsed < 0 ? `距开考准备 ${-elapsed} 天` : `进程 ${pct}%`);
+      } else {
+        const start = parseDate(s.examDate); start.setMonth(start.getMonth() - 4);
+        const total = Math.max(1, dayDiff(dstr(start), s.examDate));
+        pct = diff > 0 ? Math.min(100, Math.max(2, Math.round((total - diff) / total * 100))) : 100;
+        badgeText = `进程 ${pct}%`;
+      }
       row.append(
         UI.h("div", {},
           UI.h("div", { class: "metric" }, String(Math.max(0, diff)), UI.h("small", {}, "天")),
-          UI.h("div", { class: "metric-sub" }, "加油，未来可期！")),
+          UI.h("div", { class: "metric-sub" }, diff <= 0 ? "全力以赴，静待花开！" : "加油，未来可期！")),
         miniRing(pct, "备考进程"));
       body.append(row, UI.h("div", { class: "card-foot" },
         UI.h("span", { class: "hint" }, `${s.examName || "考试"} · ${s.examDate.replace(/-/g, "/")}`),
-        UI.h("span", { class: "badge-goal" }, `进程 ${pct}%`)));
+        UI.h("span", { class: "badge-goal" }, badgeText)));
     }
     card.append(body);
-    return card;
+    return this.makeCardLink(card, "settings", "前往设置考试日期与备考起始日");
   },
 
   /* 学习计时（2 列）：今日真实专注时长 */
@@ -180,18 +232,19 @@ const TodayView = {
     const min = Store.studyMinutes(ts);
     const hhmm = `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
     const running = !!Timer.active;
+    const pomoMin = Store.state.settings.pomodoroMin ?? 25;
     const card = UI.h("div", { class: "card span2" },
       UI.h("div", { class: "card-title" }, icoEl("play"), "学习计时", UI.h("span", { class: "go" }, "›")));
     const body = UI.h("div", { class: "card-body" },
       UI.h("div", { class: "metric" }, hhmm),
-      UI.h("div", { class: "metric-sub" }, running ? "时:分 · 正在计时，今日累计专注" : "时:分 · 今日累计专注，番茄钟 25 分钟"),
+      UI.h("div", { class: "metric-sub" }, running ? `进行中 · 剩余 ${Timer.displayClock()}` : `时:分 · 今日累计专注${pomoMin > 0 ? `，番茄钟 ${pomoMin} 分钟` : ""}`),
       UI.h("div", { class: "card-foot" },
         UI.h("span", { class: "hint" }, `本周 ${(Store.studyMinutesBetween(...weekRange()) / 60).toFixed(1)} h`),
-        UI.h("button", { class: "btn soft", type: "button", onclick: () => App.switchView("study") }, "开始专注")));
+        UI.h("button", { class: "btn soft", type: "button", onclick: () => App.switchView("study") }, running ? "查看计时" : "开始专注")));
     // 玻璃球装饰（纯视觉，不承载数据）
     const orb = UI.h("div", { "aria-hidden": "true", style: "position:absolute;right:-16px;bottom:-34px;width:104px;height:104px;border-radius:50%;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.92),rgba(120,165,255,.42) 46%,rgba(47,109,246,.04) 72%);pointer-events:none" });
     card.append(orb, body);
-    return card;
+    return this.makeCardLink(card, "study", "前往学习计时页");
   },
 
   /* 健身与增重（2 列）：真实体重 + 真实趋势 + 本周训练完成度 */
@@ -224,7 +277,7 @@ const TodayView = {
       UI.h("span", { class: "badge-goal" }, goal ? `目标 ${goal} kg` : "目标未设置"),
       UI.h("button", { class: "btn small", type: "button", onclick: () => App.switchView("fitness") }, "去记录 →")));
     card.append(body);
-    return card;
+    return this.makeCardLink(card, "fitness", "前往健身页");
   },
 
   /* 本周学习时长（2 列）：本周 7 天真实计时柱状图 */
@@ -255,13 +308,13 @@ const TodayView = {
       UI.h("div", { class: "card-foot", style: "padding-top:6px" },
         UI.h("span", { class: "hint" }, "数据来自专注计时"),
         UI.h("button", { class: "btn small", type: "button", onclick: () => App.switchView("study") }, "去学习 →")));
-    return card;
+    return this.makeCardLink(card, "study", "前往学习统计页");
   },
 
   /* 今日时间轴（3 列）：时间块 / 今日任务 / 今日学习记录，均为真实数据 */
   timelineCard(ts) {
     const card = UI.h("div", { class: "card span3" },
-      UI.h("div", { class: "card-title" }, icoEl("clock"), "今日时间轴",
+      UI.h("div", { class: "card-title" }, icoEl("clock"), "今日时间轴", UI.h("span", { class: "go" }, "›"),
         UI.h("span", { class: "extra" }, UI.h("button", { class: "btn small ghost", type: "button", style: "min-height:24px;padding:2px 6px;font-size:11px;box-shadow:none", onclick: () => App.switchView("tasks") }, "查看全部 →"))));
     const list = UI.h("div", { class: "timeline" });
     const rows = [];
@@ -291,7 +344,6 @@ const TodayView = {
     }
 
     if (!rows.length) {
-      // 明确标注为操作引导，不冒充任何已发生的记录
       list.append(UI.h("div", { class: "hint", style: "padding:2px 0 6px" }, "今天还没有安排记录，可以这样开始："));
       [
         { time: "待办", name: "添加一条今日到期的任务", sub: "任务页 · 回车快速添加" },
@@ -305,7 +357,7 @@ const TodayView = {
           UI.h("div", { class: "tl-sub" }, r.sub)))));
     } else {
       const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
-      rows.slice(0, 4).forEach((r, i) => {
+      rows.slice(0, 4).forEach((r) => {
         const inNow = /^\d{2}:\d{2}/.test(r.time) && (() => {
           const [a, b] = r.time.split("–").map(x => x.trim());
           const toM = s => { const [h, m] = (s || "").split(":").map(Number); return (h || 0) * 60 + (m || 0); };
@@ -320,13 +372,13 @@ const TodayView = {
       });
     }
     card.append(list);
-    return card;
+    return this.makeCardLink(card, "tasks", "前往任务页");
   },
 
   /* 快速入口 + 激励卡（3 列） */
   quickCard(ts) {
     const card = UI.h("div", { class: "card span3" },
-      UI.h("div", { class: "card-title" }, icoEl("grid"), "快速入口", UI.h("span", { class: "go" }, "›")));
+      UI.h("div", { class: "card-title" }, icoEl("grid"), "快速入口"));
     const items = [
       { view: "study", label: "学习", cls: "book", path: '<path d="M4 5a2 2 0 0 1 2-2h5v18H6a2 2 0 0 1-2-2V5z"/><path d="M20 5a2 2 0 0 0-2-2h-5v18h5a2 2 0 0 0 2-2V5z"/>' },
       { view: "fitness", label: "健身", cls: "fit", path: '<path d="M6.5 6.5h11v11h-11z"/><path d="M2 9v6M22 9v6M6.5 2v4M17.5 2v4M6.5 18v4M17.5 18v4"/>' },
